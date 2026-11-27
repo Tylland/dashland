@@ -15,7 +15,6 @@ type WriterTo interface {
 
 type Reader interface {
 	Rewind() error
-	ConsumeLine() error
 	ConsumeSection(lbl string) int
 	ReadSection() (string, int, error)
 	ReadBool() (bool, bool, error)

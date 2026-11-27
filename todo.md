@@ -4,11 +4,11 @@
 - [x] Add a new entity type: "Player"
 - [x] Boulder can not stay on one wall block 
 - [x] Boulder can not stay on other boulder
-- [ ] Add door entity
+- [x] Add door entity
 - [x] Update button in Values Dialog, writes to entity
 - [x] Save to file in Values Dialog
 - [x] Implement DocumentReader
-- [ ] Implement Stage-edit-renderer
+- [x] Implement Stage-edit-renderer
 - [x] Add header to ReadFrom
 - [ ] Improve entity counting in Stage to avoid duplicates?
 - [ ] Rework EntityID generation?

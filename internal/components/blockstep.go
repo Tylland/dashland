@@ -62,14 +62,15 @@ func (c *BlockStep) WriteTo(w ecs.Writer) error {
 
 func (c *BlockStep) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypeBlockStep.Name)
-	r.ConsumeLine()
-	r.ConsumeLine()
 
-	r.ConsumeLine()
-	r.ConsumeLine()
+	r.ReadInt()
+	r.ReadInt()
 
-	r.ConsumeLine()
-	r.ConsumeLine()
+	r.ReadInt()
+	r.ReadInt()
+
+	r.ReadInt()
+	r.ReadInt()
 
 	ecs.WithChangedValue(r.ReadFloat, func(x float32) {
 		c.Target.X = x

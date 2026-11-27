@@ -19,16 +19,14 @@ func (c *Sprite) WriteTo(w ecs.Writer) error {
 
 	w.WriteFloat("Width", c.Width, true)
 	w.WriteFloat("Height", c.Height, true)
-	//w.WriteInt(int(c.Texture.ID), true)
 
 	return nil
 }
 
 func (c *Sprite) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypeSprite.Name)
-	r.ConsumeLine()
-	r.ConsumeLine()
-	//r.ConsumeLine()
+	r.ReadFloat()
+	r.ReadFloat()
 
 	return nil
 }

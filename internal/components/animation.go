@@ -91,11 +91,11 @@ func (c *Animation) WriteTo(w ecs.Writer) error {
 
 func (c *Animation) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypeAnimation.Name)
-	r.ConsumeLine()
-	r.ConsumeLine()
-	r.ConsumeLine()
-	r.ConsumeLine()
-	r.ConsumeLine()
+	r.ReadInt()
+	r.ReadString()
+	r.ReadString()
+	r.ReadInt()
+	r.ReadFloat()
 
 	return nil
 }

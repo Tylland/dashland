@@ -23,7 +23,8 @@ func (c *Health) WriteTo(w ecs.Writer) error {
 
 func (c *Health) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypeHealth.Name)
-	r.ConsumeLine()
+
+	r.ReadInt()
 
 	return nil
 }

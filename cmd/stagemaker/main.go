@@ -96,6 +96,12 @@ func main() {
 		ws.Inspect(&gui.EntityInspection{Openpath: "saved", Preview: preview})
 	}))
 
+	toolbar.Add(gui.NewButton("Compile", "Compile stage", func() {
+		preview := game.Must(ws.stage.CompileTo(ws.stagePath))
+
+		ws.Inspect(&gui.EntityInspection{Openpath: "compiled", Preview: preview})
+	}))
+
 	propBtn := toolbar.Add(gui.NewButton("Props...", "View and edit properties of current stage", func() {
 		doc := &gui.Document{}
 		writer := gui.NewDocumentWriter(doc)

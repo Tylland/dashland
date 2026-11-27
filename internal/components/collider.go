@@ -34,9 +34,9 @@ func (c *Collider) WriteTo(w ecs.Writer) error {
 
 func (c *Collider) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypeCollider.Name)
-	r.ConsumeLine()
-	r.ConsumeLine()
-	r.ConsumeLine()
+	r.ReadEnum()
+	r.ReadEnum()
+	r.ReadEnum()
 
 	return nil
 }

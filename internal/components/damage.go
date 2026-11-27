@@ -23,7 +23,8 @@ func (c *Damage) WriteTo(w ecs.Writer) error {
 
 func (c *Damage) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypeDamage.Name)
-	r.ConsumeLine()
+
+	r.ReadInt()
 
 	return nil
 }

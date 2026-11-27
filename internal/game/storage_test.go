@@ -39,7 +39,7 @@ func TestPositionComponentTextRoundtrip(t *testing.T) {
 		t.Fatalf("asdfasdas")
 	}
 
-	if err := reader.ConsumeLine(); err != io.EOF {
+	if _, _, err := reader.ReadBool(); err != io.EOF {
 		t.Fatal("Expected to reached end of file")
 	}
 }
@@ -64,7 +64,7 @@ func TestCharacteristicsComponentTextRoundtrip(t *testing.T) {
 		t.Fatalf("asdfasdas")
 	}
 
-	if err := reader.ConsumeLine(); err != io.EOF {
+	if _, _, err := reader.ReadBool(); err != io.EOF {
 		t.Fatal("Expected to reached end of file")
 	}
 }
@@ -88,7 +88,7 @@ func TestBoulderTextRoundtrip(t *testing.T) {
 	target := specs.Must(NewEntityAndHeader(types.EntityBoulder, world, stage, blockPosition))
 	target.ReadFrom(reader)
 
-	if err := reader.ConsumeLine(); err != io.EOF {
+	if _, _, err := reader.ReadBool(); err != io.EOF {
 		t.Fatal("Expected to reached end of file")
 	}
 }

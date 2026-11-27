@@ -245,6 +245,62 @@ func (s *Stage) Save(path string) ([]string, error) {
 	return strings.Split(buf.String(), "\n"), nil
 }
 
+func (s *Stage) CompileTo(path string) ([]string, error) {
+	start := time.Now()
+	counters := NewEntityCounters()
+
+	writer, err := NewBinaryFileWriter(path + "/" + "stage.bin")
+
+	if err != nil {
+		return nil, err
+	}
+
+	s.WriteTo(writer)
+
+	for _, b := range s.blocks {
+		if b == nil {
+			continue
+		}
+
+		b.WriteTo(writer)
+
+		counters.Increment(types.EntityTypeName(b.Type))
+	}
+
+	for _, e := range s.entities {
+		if e == nil {
+			continue
+		}
+
+		e.WriteTo(writer)
+
+		counters.Increment(types.EntityTypeName(e.Type))
+	}
+
+	buf := &strings.Builder{}
+
+	fmt.Fprintf(buf, "\nCompiling stage %q to directory %q\n", s.Name, path)
+	tw := tabwriter.NewWriter(buf, 0, 0, 2, ' ', 0)
+
+	total := 1
+
+	fmt.Fprintf(tw, "%s\t:\t%d\t\n", "stage", 1)
+
+	for name, count := range counters.Counters {
+		fmt.Fprintf(tw, "%s\t:\t%d\t\n", name, count)
+		total += count
+	}
+	fmt.Fprintf(tw, "%s\t:\t%d\t\n", "total", total)
+
+	tw.Flush()
+
+	fmt.Fprintf(buf, "Elapsed time %s\n\n", time.Since(start))
+
+	fmt.Print(buf.String())
+
+	return strings.Split(buf.String(), "\n"), nil
+}
+
 func (s *Stage) Load(world *ecs.World, path string) error {
 	start := time.Now()
 	counters := NewEntityCounters()

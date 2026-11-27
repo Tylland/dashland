@@ -32,7 +32,7 @@ func (c *Collectable) WriteTo(w ecs.Writer) error {
 
 func (c *Collectable) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypeCollectable.Name)
-	r.ConsumeLine()
+	r.ReadString()
 
 	ecs.WithChangedValue(r.ReadInt, func(amount int) {
 		c.Amount = amount

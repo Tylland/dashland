@@ -66,11 +66,6 @@ func (r *DocumentReader) nextValue() (*Value, error) {
 	return value, nil
 }
 
-func (r *DocumentReader) ConsumeLine() error {
-	_, err := r.nextValue()
-	return err
-}
-
 func (r *DocumentReader) ReadBool() (bool, bool, error) {
 	value, err := r.nextValue()
 	if err != nil {

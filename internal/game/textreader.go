@@ -33,12 +33,6 @@ func (r *TextReader) Rewind() error {
 	return nil
 }
 
-func (r *TextReader) ConsumeLine() error {
-	_, err := r.readLine()
-
-	return err
-}
-
 func (r *TextReader) ConsumeSection(expected string) int {
 	label, ver, err := r.ReadSection()
 

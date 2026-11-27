@@ -22,7 +22,7 @@ func (c *Pushable) WriteTo(w ecs.Writer) error {
 
 func (c *Pushable) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypePushable.Name)
-	r.ConsumeLine()
+	r.ReadFloat()
 
 	return nil
 }
