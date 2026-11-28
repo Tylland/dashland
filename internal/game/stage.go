@@ -2,11 +2,6 @@ package game
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
-	"strings"
-	"text/tabwriter"
-	"time"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 	"github.com/tylland/dashland/internal/common"
@@ -16,8 +11,18 @@ import (
 	"github.com/tylland/dashland/internal/utils"
 )
 
+const StageVersion = 2
+
 type SoundPlayer interface {
 	PlayFx(name string)
+}
+
+type StageWriter interface {
+	Write(stage *Stage) (*StageFileResult, error)
+}
+
+type StageReader interface {
+	Read() (*Stage, *StageFileResult, error)
 }
 
 type Stage struct {
@@ -25,6 +30,7 @@ type Stage struct {
 	common.MapSize
 	*BlockMap
 	*EntityMap
+	SavedEntities      int
 	EnterPosition      common.BlockPosition
 	ExitPosition       common.BlockPosition
 	ExitCondition      bool
@@ -40,11 +46,11 @@ type Stage struct {
 	counters           *EntityCounters
 }
 
-func NewStage(name string, size common.MapSize, blockTexture, entityTextures, groundCorners *rl.Texture2D) *Stage {
+func NewStage(name string, size common.MapSize) *Stage {
 	return &Stage{Name: name,
 		MapSize:           size,
-		BlockMap:          NewBlockMap(size, blockTexture),
-		EntityMap:         NewEntityMap(size, entityTextures, groundCorners),
+		BlockMap:          NewBlockMap(size),
+		EntityMap:         NewEntityMap(size),
 		MagicWallDuration: 20.0,
 		counters:          NewEntityCounters(),
 	}
@@ -168,241 +174,35 @@ func (s *Stage) CheckPositionOccupied(position common.BlockPosition) bool {
 	return s.GetEntity(position) != nil
 }
 
-func (s *Stage) Save(path string) ([]string, error) {
-	start := time.Now()
-	counters := NewEntityCounters()
-
-	writer, err := NewTextFileWriter(path + "/" + "stage.txt")
-
-	if err != nil {
-		return nil, err
-	}
-
-	s.WriteTo(writer)
-
-	writer.Close()
-
-	for _, b := range s.blocks {
-		if b == nil {
-			continue
-		}
-
-		fileName := EntityFileName(b)
-
-		writer, err := NewTextFileWriter(path + "/" + fileName)
-
-		if err != nil {
-			return nil, err
-		}
-
-		b.WriteTo(writer)
-
-		writer.Close()
-
-		counters.Increment(types.EntityTypeName(b.Type))
-	}
-
-	for _, e := range s.entities {
-		if e == nil {
-			continue
-		}
-
-		fileName := EntityFileName(e)
-		writer, err := NewTextFileWriter(path + "/" + fileName)
-
-		if err != nil {
-			return nil, err
-		}
-
-		e.WriteTo(writer)
-
-		writer.Close()
-
-		counters.Increment(types.EntityTypeName(e.Type))
-	}
-
-	buf := &strings.Builder{}
-
-	fmt.Fprintf(buf, "\nSaving stage %q in directory %q\n", s.Name, path)
-	tw := tabwriter.NewWriter(buf, 0, 0, 2, ' ', 0)
-
-	total := 1
-
-	fmt.Fprintf(tw, "%s\t:\t%d\t\n", "stage", 1)
-
-	for name, count := range counters.Counters {
-		fmt.Fprintf(tw, "%s\t:\t%d\t\n", name, count)
-		total += count
-	}
-	fmt.Fprintf(tw, "%s\t:\t%d\t\n", "total", total)
-
-	tw.Flush()
-
-	fmt.Fprintf(buf, "Elapsed time %s\n\n", time.Since(start))
-
-	fmt.Print(buf.String())
-
-	return strings.Split(buf.String(), "\n"), nil
-}
-
-func (s *Stage) CompileTo(path string) ([]string, error) {
-	start := time.Now()
-	counters := NewEntityCounters()
-
-	writer, err := NewBinaryFileWriter(path + "/" + "stage.bin")
-
-	if err != nil {
-		return nil, err
-	}
-
-	s.WriteTo(writer)
-
-	for _, b := range s.blocks {
-		if b == nil {
-			continue
-		}
-
-		b.WriteTo(writer)
-
-		counters.Increment(types.EntityTypeName(b.Type))
-	}
-
-	for _, e := range s.entities {
-		if e == nil {
-			continue
-		}
-
-		e.WriteTo(writer)
-
-		counters.Increment(types.EntityTypeName(e.Type))
-	}
-
-	buf := &strings.Builder{}
-
-	fmt.Fprintf(buf, "\nCompiling stage %q to directory %q\n", s.Name, path)
-	tw := tabwriter.NewWriter(buf, 0, 0, 2, ' ', 0)
-
-	total := 1
-
-	fmt.Fprintf(tw, "%s\t:\t%d\t\n", "stage", 1)
-
-	for name, count := range counters.Counters {
-		fmt.Fprintf(tw, "%s\t:\t%d\t\n", name, count)
-		total += count
-	}
-	fmt.Fprintf(tw, "%s\t:\t%d\t\n", "total", total)
-
-	tw.Flush()
-
-	fmt.Fprintf(buf, "Elapsed time %s\n\n", time.Since(start))
-
-	fmt.Print(buf.String())
-
-	return strings.Split(buf.String(), "\n"), nil
-}
-
-func (s *Stage) Load(world *ecs.World, path string) error {
-	start := time.Now()
-	counters := NewEntityCounters()
-
-	reader, err := NewTextFileReader(path + "/" + "stage.txt")
-
-	if err != nil {
-		return err
-	}
-
-	s.ReadFrom(reader)
-
-	//reader.Close()
-
-	fileNames, err := filepath.Glob(filepath.Join(path, "*.entity.txt"))
-
-	if err != nil {
-		return err
-	}
-
-	for _, fileName := range fileNames {
-		blockPosition := common.NewBlockPosition(0, 0)
-
-		reader, err := NewTextFileReader(fileName)
-
-		if err != nil {
-			return err
-		}
-
-		header := &ecs.EntityHeader{}
-		header.ReadFrom(reader)
-		reader.Rewind()
-
-		entity, err := NewEntity(header, world, s, blockPosition)
-		if err != nil {
-			return fmt.Errorf("creating block %q from %q: %w", types.EntityTypeName(header.Type), fileName, err)
-		}
-		if err := entity.ReadFrom(reader); err != nil {
-			world.RemoveEntity(entity)
-			return fmt.Errorf("reading entity %q from %q: %w", types.EntityTypeName(header.Type), fileName, err)
-		}
-
-		if position, ok := entity.Component[components.Position](); ok {
-			if header.Category == types.EntityCategoryBlock {
-				s.BlockMap.SetBlock(entity, position.CurrentBlockPosition)
-			} else {
-				s.EntityMap.SetEntity(entity, position.CurrentBlockPosition)
-			}
-		}
-
-		counters.Increment(types.EntityTypeName(header.Type))
-	}
-
-	fmt.Printf("\nLoading stage %q from directory %q\n", s.Name, path)
-	tw := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)
-
-	total := 1
-
-	fmt.Fprintf(tw, "%s\t:\t%d\t\n", "stage", 1)
-
-	for name, count := range counters.Counters {
-		fmt.Fprintf(tw, "%s\t:\t%d\t\n", name, count)
-		total += count
-	}
-	fmt.Fprintf(tw, "%s\t:\t%d\t\n", "total", total)
-
-	tw.Flush()
-	fmt.Printf("Elapsed time %s\n\n", time.Since(start))
-
-	return nil
-}
-
 func (s *Stage) WriteTo(w ecs.Writer) error {
-	const version = 1
-
-	w.StartSection("stage", version)
+	w.StartSection("stage", StageVersion)
 	w.WriteString("Name", s.Name, false)
+	w.WriteInt("Saved Entities", s.SavedEntities, false)
 
 	s.MapSize.WriteTo(w)
 
-	w.StartSection("enter position", version)
+	w.StartSection("enter position", StageVersion)
 	w.WriteInt("X", s.EnterPosition.X, false)
 	w.WriteInt("Y", s.EnterPosition.Y, false)
 
-	w.StartSection("exit position", version)
+	w.StartSection("exit position", StageVersion)
 	w.WriteInt("X", s.ExitPosition.X, false)
 	w.WriteInt("Y", s.ExitPosition.Y, false)
 
-	w.StartSection("exit condition", version)
+	w.StartSection("exit condition", StageVersion)
 	w.WriteBool("Condition", s.ExitCondition, false)
 
-	w.StartSection("diamonds", version)
+	w.StartSection("diamonds", StageVersion)
 	w.WriteInt("Required", s.DiamondsRequired, false)
 	w.WriteInt("Points", s.DiamondPoints, false)
 	w.WriteInt("Bonus Points", s.DiamondBonusPoints, false)
 
-	w.StartSection("time", version)
+	w.StartSection("time", StageVersion)
 	w.WriteInt("Limit", s.TimeLimit, false)
 	w.WriteFloat("Remaining", s.TimeRemaining, false)
 	w.WriteBool("Expired", s.TimeExpired, false)
 
-	w.StartSection("magic wall", version)
+	w.StartSection("magic wall", StageVersion)
 	w.WriteBool("Active", s.MagicWallActive, false)
 	w.WriteFloat("Diration", s.MagicWallDuration, false)
 	w.WriteFloat("Timer", s.MagicWallTimer, false)
@@ -413,12 +213,20 @@ func (s *Stage) WriteTo(w ecs.Writer) error {
 }
 
 func (s *Stage) ReadFrom(r ecs.Reader) error {
-	r.ConsumeSection("stage")
+	ver := r.ConsumeSection("stage")
 
-	if err := ecs.WithChangedValue(r.ReadString, func(name string) {
+	if err := ecs.WithNonDefaultValue(r.ReadString, func(name string) {
 		s.Name = name
 	}); err != nil {
 		return err
+	}
+
+	if ver >= 2 {
+		if err := ecs.WithNonDefaultValue(r.ReadInt, func(ents int) {
+			s.SavedEntities = ents
+		}); err != nil {
+			return err
+		}
 	}
 
 	if err := s.MapSize.ReadFrom(r); err != nil {
@@ -426,90 +234,90 @@ func (s *Stage) ReadFrom(r ecs.Reader) error {
 	}
 
 	if s.BlockMap.Width != s.MapSize.Width || s.BlockMap.Height != s.MapSize.Height {
-		s.BlockMap = NewBlockMap(s.MapSize, s.blockTextures)
+		s.BlockMap = NewBlockMap(s.MapSize)
 	}
 
 	if s.EntityMap.Width != s.MapSize.Width || s.EntityMap.Height != s.MapSize.Height {
-		s.EntityMap = NewEntityMap(s.MapSize, s.entityTextures, s.groundCorners)
+		s.EntityMap = NewEntityMap(s.MapSize)
 	}
 
 	r.ConsumeSection("enter position")
-	if err := ecs.WithChangedValue(r.ReadInt, func(x int) {
+	if err := ecs.WithNonDefaultValue(r.ReadInt, func(x int) {
 		s.EnterPosition.X = x
 	}); err != nil {
 		return err
 	}
-	if err := ecs.WithChangedValue(r.ReadInt, func(y int) {
+	if err := ecs.WithNonDefaultValue(r.ReadInt, func(y int) {
 		s.EnterPosition.Y = y
 	}); err != nil {
 		return err
 	}
 
 	r.ConsumeSection("exit position")
-	if err := ecs.WithChangedValue(r.ReadInt, func(x int) {
+	if err := ecs.WithNonDefaultValue(r.ReadInt, func(x int) {
 		s.ExitPosition.X = x
 	}); err != nil {
 		return err
 	}
-	if err := ecs.WithChangedValue(r.ReadInt, func(y int) {
+	if err := ecs.WithNonDefaultValue(r.ReadInt, func(y int) {
 		s.ExitPosition.Y = y
 	}); err != nil {
 		return err
 	}
 
 	r.ConsumeSection("exit condition")
-	if err := ecs.WithChangedValue(r.ReadBool, func(exitCondition bool) {
+	if err := ecs.WithNonDefaultValue(r.ReadBool, func(exitCondition bool) {
 		s.ExitCondition = exitCondition
 	}); err != nil {
 		return err
 	}
 
 	r.ConsumeSection("diamonds")
-	if err := ecs.WithChangedValue(r.ReadInt, func(diamondsRequired int) {
+	if err := ecs.WithNonDefaultValue(r.ReadInt, func(diamondsRequired int) {
 		s.DiamondsRequired = diamondsRequired
 	}); err != nil {
 		return err
 	}
-	if err := ecs.WithChangedValue(r.ReadInt, func(diamondPoints int) {
+	if err := ecs.WithNonDefaultValue(r.ReadInt, func(diamondPoints int) {
 		s.DiamondPoints = diamondPoints
 	}); err != nil {
 		return err
 	}
-	if err := ecs.WithChangedValue(r.ReadInt, func(diamondBonusPoints int) {
+	if err := ecs.WithNonDefaultValue(r.ReadInt, func(diamondBonusPoints int) {
 		s.DiamondBonusPoints = diamondBonusPoints
 	}); err != nil {
 		return err
 	}
 
 	r.ConsumeSection("time")
-	if err := ecs.WithChangedValue(r.ReadInt, func(timeLimit int) {
+	if err := ecs.WithNonDefaultValue(r.ReadInt, func(timeLimit int) {
 		s.TimeLimit = timeLimit
 	}); err != nil {
 		return err
 	}
-	if err := ecs.WithChangedValue(r.ReadFloat, func(timeRemaining float32) {
+	if err := ecs.WithNonDefaultValue(r.ReadFloat, func(timeRemaining float32) {
 		s.TimeRemaining = timeRemaining
 	}); err != nil {
 		return err
 	}
-	if err := ecs.WithChangedValue(r.ReadBool, func(timeExpired bool) {
+	if err := ecs.WithNonDefaultValue(r.ReadBool, func(timeExpired bool) {
 		s.TimeExpired = timeExpired
 	}); err != nil {
 		return err
 	}
 
 	r.ConsumeSection("magic wall")
-	if err := ecs.WithChangedValue(r.ReadBool, func(magicWallActive bool) {
+	if err := ecs.WithNonDefaultValue(r.ReadBool, func(magicWallActive bool) {
 		s.MagicWallActive = magicWallActive
 	}); err != nil {
 		return err
 	}
-	if err := ecs.WithChangedValue(r.ReadFloat, func(magicWallDuration float32) {
+	if err := ecs.WithNonDefaultValue(r.ReadFloat, func(magicWallDuration float32) {
 		s.MagicWallDuration = magicWallDuration
 	}); err != nil {
 		return err
 	}
-	if err := ecs.WithChangedValue(r.ReadFloat, func(magicWallTimer float32) {
+	if err := ecs.WithNonDefaultValue(r.ReadFloat, func(magicWallTimer float32) {
 		s.MagicWallTimer = magicWallTimer
 	}); err != nil {
 		return err

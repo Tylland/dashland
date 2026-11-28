@@ -26,7 +26,7 @@ func (c *BlockCorners) ReadFrom(r ecs.Reader) error {
 	ver := r.ConsumeSection(types.ComponentTypeBlock.Name)
 
 	if ver >= 2 {
-		if err := ecs.WithChangedValue(r.ReadBool, func(value bool) {
+		if err := ecs.WithNonDefaultValue(r.ReadBool, func(value bool) {
 			c.HasCorners = value
 		}); err != nil {
 			return err
@@ -34,7 +34,7 @@ func (c *BlockCorners) ReadFrom(r ecs.Reader) error {
 	}
 
 	for i := range c.Corners {
-		if err := ecs.WithChangedValue(r.ReadInt, func(value int) { c.Corners[i] = uint8(value) }); err != nil {
+		if err := ecs.WithNonDefaultValue(r.ReadInt, func(value int) { c.Corners[i] = uint8(value) }); err != nil {
 			return err
 		}
 	}

@@ -4,6 +4,7 @@ import (
 	"math"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
+	"github.com/tylland/dashland/internal/assets"
 	"github.com/tylland/dashland/internal/collider"
 	"github.com/tylland/dashland/internal/common"
 	"github.com/tylland/dashland/internal/components"
@@ -50,7 +51,7 @@ func NewPlayerEntity(world *ecs.World, stage *Stage, position common.BlockPositi
 	}
 
 	player.AddComponent(components.NewAnimation(animations, "idle"))
-	player.AddComponent(components.NewInventory())
+	player.AddComponent(components.NewInventory(common.NewBlockSprite(assets.LoadTexture("entities"), uint(types.EntityDiamond))))
 	player.AddComponent(components.NewHealth(1))
 
 	return player

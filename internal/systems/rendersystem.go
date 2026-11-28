@@ -181,16 +181,20 @@ func (s *Renderer) drawInventory(world *ecs.World) {
 
 	// Draw diamond sprite after required count
 	spriteX := padding + textWidth + 5
-	if s.stage.EntityMap != nil {
-		entityTextures := s.stage.EntityMap.GetEntityTextures()
-		if entityTextures != nil {
-			diamondSrcX := float32(4) * s.stage.BlockWidth // Diamond is entity type 4
-			diamondSrcRect := rl.NewRectangle(diamondSrcX, 0, s.stage.BlockWidth, s.stage.BlockHeight)
-			diamondDstRect := rl.NewRectangle(float32(spriteX), float32(padding), spriteSize, spriteSize)
+	diamondDst := rl.NewRectangle(float32(spriteX), float32(padding), spriteSize, spriteSize)
 
-			rl.DrawTexturePro(*entityTextures, diamondSrcRect, diamondDstRect, rl.NewVector2(0, 0), 0, rl.White)
-		}
-	}
+	rl.DrawTexturePro(*inventory.DiamondSprite.Texture, inventory.DiamondSprite.Source, diamondDst, rl.NewVector2(0, 0), 0, rl.White)
+
+	// if s.stage.EntityMap != nil {
+	// 	entityTextures := s.stage.EntityMap.GetEntityTextures()
+	// 	if entityTextures != nil {
+	// 		diamondSrcX := float32(4) * s.stage.BlockWidth // Diamond is entity type 4
+	// 		diamondSrcRect := rl.NewRectangle(diamondSrcX, 0, s.stage.BlockWidth, s.stage.BlockHeight)
+	// 		diamondDstRect := rl.NewRectangle(float32(spriteX), float32(padding), spriteSize, spriteSize)
+
+	// 		rl.DrawTexturePro(*entityTextures, diamondSrcRect, diamondDstRect, rl.NewVector2(0, 0), 0, rl.White)
+	// 	}
+	// }
 
 	// Draw current diamonds counter after sprite
 	currentText := fmt.Sprint(inventory.Diamonds)

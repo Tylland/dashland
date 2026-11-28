@@ -19,10 +19,14 @@ func NewEntityCounters() *EntityCounters {
 	return &EntityCounters{Counters: make(map[string]int)}
 }
 
-func (ec *EntityCounters) Increment(prefix string) int {
+func (ec *EntityCounters) Prefix(prefix string) int {
 	ec.Counters[prefix]++
 
 	return ec.Counters[prefix]
+}
+
+func (ec *EntityCounters) Type(entityType ecs.EntityType) int {
+	return ec.Prefix(types.EntityTypeName(entityType))
 }
 
 func (ec *EntityCounters) Reset() {
@@ -65,14 +69,14 @@ func (ec *EntityCounters) ReadFrom(r ecs.Reader) error {
 var EntityIdCounters *EntityCounters = NewEntityCounters()
 
 func NewEntityId(prefix string) ecs.EntityID {
-	count := EntityIdCounters.Increment(prefix)
+	count := EntityIdCounters.Prefix(prefix)
 
 	return ecs.EntityID(fmt.Sprintf("%s-%d", prefix, count))
 }
 
 func NewEntityHeader(entityType ecs.EntityType) *ecs.EntityHeader {
 	prefix := types.EntityTypeName(entityType)
-	count := EntityIdCounters.Increment(prefix)
+	count := EntityIdCounters.Prefix(prefix)
 
 	return ecs.NewEntityHeader(ecs.EntityID(fmt.Sprintf("%s-%d", prefix, count)), entityType, types.EntityCategory(entityType))
 }

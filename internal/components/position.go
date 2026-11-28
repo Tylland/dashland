@@ -84,19 +84,19 @@ func (c *Position) WriteTo(w ecs.Writer) error {
 func (c *Position) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypePosition.Name)
 
-	ecs.WithChangedValue(r.ReadInt, func(x int) {
+	ecs.WithNonDefaultValue(r.ReadInt, func(x int) {
 		c.CurrentBlockPosition.X = x
 	})
 
-	ecs.WithChangedValue(r.ReadInt, func(y int) {
+	ecs.WithNonDefaultValue(r.ReadInt, func(y int) {
 		c.CurrentBlockPosition.Y = y
 	})
 
-	ecs.WithChangedValue(r.ReadFloat, func(x float32) {
+	ecs.WithNonDefaultValue(r.ReadFloat, func(x float32) {
 		c.Vector2.X = x
 	})
 
-	ecs.WithChangedValue(r.ReadFloat, func(y float32) {
+	ecs.WithNonDefaultValue(r.ReadFloat, func(y float32) {
 		c.Vector2.Y = y
 	})
 

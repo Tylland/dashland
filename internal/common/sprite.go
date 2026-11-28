@@ -20,6 +20,10 @@ func NewSprite(texture *rl.Texture2D, width float32, height float32, sourceX flo
 
 }
 
+func NewBlockSprite(texture *rl.Texture2D, frame uint) *Sprite {
+	return NewSprite(texture, 32, 32, float32(frame)*32, 0, 0)
+}
+
 func (s *Sprite) UpdateFrame(frame uint) {
 	s.Source = rl.Rectangle{
 		X:      s.SourceBase.X + float32(frame)*s.Width,

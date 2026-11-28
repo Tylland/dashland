@@ -13,17 +13,21 @@ import (
 )
 
 const (
-	TokenIndent    = " "
-	TokenLabel     = "#"
-	TokenVersion   = "@"
-	TokenChanged   = "*"
-	TokenDefault   = " "
-	TokenComment   = "//"
-	TokenSeparator = " : "
+	TokenIndent     = " "
+	TokenLabel      = "#"
+	TokenVersion    = "@"
+	TokenDefault    = " "
+	TokenNotDefault = "*"
+	TokenComment    = "//"
+	TokenSeparator  = " : "
 )
 
 const CommentTab = 32
 
+// TextWriter writes stage data as a line-oriented text format. Sections are
+// marked with labels and versions; non-default values are prefixed with "*".
+// The def argument to write methods is true for default values and false for
+// values that receive that prefix.
 type TextWriter struct {
 	w     io.Writer
 	bytes int
@@ -53,45 +57,45 @@ func (m *TextWriter) StartSection(lbl string, ver int) error {
 	return m.write("%s %s%s%d", TokenLabel, lbl, TokenVersion, ver)
 }
 
-func (m *TextWriter) WriteString(name, str string, d bool) error {
-	changed := TokenChanged
+func (m *TextWriter) WriteString(name, str string, def bool) error {
+	prefix := TokenNotDefault
 
-	if d {
-		changed = TokenDefault
+	if def {
+		prefix = TokenDefault
 	}
 
-	return m.write("%s%s %s", TokenIndent, changed, str)
+	return m.write("%s%s %s", TokenIndent, prefix, str)
 }
 
-func (m *TextWriter) WriteBool(name string, v bool, d bool) error {
-	return m.WriteString(name, strconv.FormatBool(v), d)
+func (m *TextWriter) WriteBool(name string, v bool, def bool) error {
+	return m.WriteString(name, strconv.FormatBool(v), def)
 }
 
-func (m *TextWriter) WriteInt(name string, v int, d bool) error {
+func (m *TextWriter) WriteInt(name string, v int, def bool) error {
 	bits := math.Float32bits(float32(v))
 
-	dirty := TokenChanged
+	prefix := TokenNotDefault
 
-	if d {
-		dirty = TokenDefault
+	if def {
+		prefix = TokenDefault
 	}
 
-	return m.write("%s%s %d%s%08x", TokenIndent, dirty, v, TokenSeparator, bits)
+	return m.write("%s%s %d%s%08x", TokenIndent, prefix, v, TokenSeparator, bits)
 }
 
-func (m *TextWriter) WriteFloat(name string, v float32, d bool) error {
+func (m *TextWriter) WriteFloat(name string, v float32, def bool) error {
 	bits := math.Float32bits(v) // Get IEEE 754 binary representation
 
-	dirty := TokenChanged
+	prefix := TokenNotDefault
 
-	if d {
-		dirty = TokenDefault
+	if def {
+		prefix = TokenDefault
 	}
 
-	return m.write("%s%s %6f%s%08x", TokenIndent, dirty, v, TokenSeparator, bits)
+	return m.write("%s%s %6f%s%08x", TokenIndent, prefix, v, TokenSeparator, bits)
 }
 
-func (m *TextWriter) WriteEnum(name string, enum any, d bool, c string) error {
+func (m *TextWriter) WriteEnum(name string, enum any, def bool, c string) error {
 	var vint uint32
 
 	v := reflect.ValueOf(enum)
@@ -105,13 +109,13 @@ func (m *TextWriter) WriteEnum(name string, enum any, d bool, c string) error {
 		return fmt.Errorf("unsupported enum type: %T", enum)
 	}
 
-	dirty := TokenChanged
+	prefix := TokenNotDefault
 
-	if d {
-		dirty = TokenDefault
+	if def {
+		prefix = TokenDefault
 	}
 
-	line := fmt.Sprintf("%s%s %d", TokenIndent, dirty, vint)
+	line := fmt.Sprintf("%s%s %d", TokenIndent, prefix, vint)
 
 	comment := ""
 	if c != "" {

@@ -72,15 +72,15 @@ func (c *BlockStep) ReadFrom(r ecs.Reader) error {
 	r.ReadInt()
 	r.ReadInt()
 
-	ecs.WithChangedValue(r.ReadFloat, func(x float32) {
+	ecs.WithNonDefaultValue(r.ReadFloat, func(x float32) {
 		c.Target.X = x
 	})
 
-	ecs.WithChangedValue(r.ReadFloat, func(y float32) {
+	ecs.WithNonDefaultValue(r.ReadFloat, func(y float32) {
 		c.Target.Y = y
 	})
 
-	ecs.WithChangedValue(r.ReadFloat, func(speed float32) {
+	ecs.WithNonDefaultValue(r.ReadFloat, func(speed float32) {
 		c.Speed = speed
 	})
 

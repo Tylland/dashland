@@ -51,19 +51,19 @@ func (c *Door) WriteTo(w ecs.Writer) error {
 func (c *Door) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypeDoor.Name)
 
-	ecs.WithChangedValue(r.ReadString, func(stage string) {
+	ecs.WithNonDefaultValue(r.ReadString, func(stage string) {
 		c.Stage = stage
 	})
 
-	ecs.WithChangedValue(r.ReadInt, func(x int) {
+	ecs.WithNonDefaultValue(r.ReadInt, func(x int) {
 		c.Position.X = x
 	})
 
-	ecs.WithChangedValue(r.ReadInt, func(y int) {
+	ecs.WithNonDefaultValue(r.ReadInt, func(y int) {
 		c.Position.Y = y
 	})
 
-	ecs.WithChangedValue(r.ReadEnum, func(val uint32) {
+	ecs.WithNonDefaultValue(r.ReadEnum, func(val uint32) {
 		c.State = DoorState(val)
 	})
 

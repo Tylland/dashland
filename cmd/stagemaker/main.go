@@ -79,7 +79,7 @@ func main() {
 		fd.OpenDirectory(lastDir)
 		fd.OnSelected = func(path string) {
 			if fd.Mode == gui.FileDialogModeDirectory {
-				stage := game.NewStage("<new stage>", common.NewMapSize(30, 20, 32, 32), assets.LoadTexture("blocks"), assets.LoadTexture("entities"), assets.LoadTexture("groundCorners"))
+				stage := game.NewStage("<new stage>", common.NewMapSize(30, 20, 32, 32))
 				doc := gui.NewDocument(stage)
 
 				vd.Open(stage, doc, filepath.Join(path, "stage.txt"))
@@ -91,15 +91,19 @@ func main() {
 	}))
 
 	toolbar.Add(gui.NewButton("Save", "Save stage", func() {
-		preview := game.Must(ws.stage.Save(ws.stagePath))
+		writer := game.NewTextStageWriter(ws.stagePath)
 
-		ws.Inspect(&gui.EntityInspection{Openpath: "saved", Preview: preview})
+		res := game.Must(writer.Write(ws.stage))
+
+		ws.Inspect(&gui.EntityInspection{Openpath: "saved", Preview: res.Lines()})
 	}))
 
 	toolbar.Add(gui.NewButton("Compile", "Compile stage", func() {
-		preview := game.Must(ws.stage.CompileTo(ws.stagePath))
+		writer := game.NewBinaryStageWriter(filepath.Join(ws.stagePath, "stage.bin"))
 
-		ws.Inspect(&gui.EntityInspection{Openpath: "compiled", Preview: preview})
+		res := game.Must(writer.Write(ws.stage))
+
+		ws.Inspect(&gui.EntityInspection{Openpath: "compiled", Preview: res.Lines()})
 	}))
 
 	propBtn := toolbar.Add(gui.NewButton("Props...", "View and edit properties of current stage", func() {
@@ -312,18 +316,15 @@ func main() {
 
 func openStage(world *ecs.World, path string) (*game.Stage, error) {
 
-	blockTexture := assets.LoadTexture("blocks")
-	entityTextures := assets.LoadTexture("entities")
-	groundCorners := assets.LoadTexture("ground_corners")
+	reader := game.NewTextStageReader(path, world)
 
-	mapSize := common.MapSize{}
-	stage := game.NewStage("generated", mapSize, blockTexture, entityTextures, groundCorners)
-
-	err := stage.Load(world, path)
+	stage, res, err := reader.Read()
 
 	if err != nil {
 		return nil, err
 	}
+
+	fmt.Print(res.String())
 
 	return stage, nil
 }

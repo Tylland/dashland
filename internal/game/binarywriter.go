@@ -23,11 +23,16 @@ func (w *BinaryWriter) writeBool(v bool) error {
 }
 
 func (w *BinaryWriter) writeString(str string) error {
-	if err := binary.Write(w.writer, binary.LittleEndian, len(str)); err != nil {
+	lenght := len(str)
+
+	if err := binary.Write(w.writer, binary.LittleEndian, uint32(lenght)); err != nil {
 		return err
 	}
 
-	return binary.Write(w.writer, binary.LittleEndian, str)
+	strbuf := make([]byte, lenght)
+	copy(strbuf[:], str)
+
+	return binary.Write(w.writer, binary.LittleEndian, strbuf)
 }
 
 func (w *BinaryWriter) StartSection(lbl string, ver int) error {
@@ -35,16 +40,16 @@ func (w *BinaryWriter) StartSection(lbl string, ver int) error {
 		return err
 	}
 
-	if err := binary.Write(w.writer, binary.LittleEndian, ver); err != nil {
+	if err := binary.Write(w.writer, binary.LittleEndian, uint32(ver)); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func (w *BinaryWriter) WriteBool(name string, v bool, d bool) error {
+func (w *BinaryWriter) WriteBool(name string, v bool, def bool) error {
 
-	if err := w.writeBool(d); err != nil {
+	if err := w.writeBool(def); err != nil {
 		return err
 	}
 
@@ -55,7 +60,7 @@ func (w *BinaryWriter) WriteBool(name string, v bool, d bool) error {
 	return nil
 }
 
-func (w *BinaryWriter) WriteEnum(name string, enum any, d bool, c string) error {
+func (w *BinaryWriter) WriteEnum(name string, enum any, def bool, c string) error {
 	var vint uint32
 
 	v := reflect.ValueOf(enum)
@@ -69,7 +74,7 @@ func (w *BinaryWriter) WriteEnum(name string, enum any, d bool, c string) error 
 		return fmt.Errorf("unsupported enum type: %T", enum)
 	}
 
-	if err := w.writeBool(d); err != nil {
+	if err := w.writeBool(def); err != nil {
 		return err
 	}
 
@@ -80,8 +85,8 @@ func (w *BinaryWriter) WriteEnum(name string, enum any, d bool, c string) error 
 	return nil
 }
 
-func (w *BinaryWriter) WriteFloat(name string, v float32, d bool) error {
-	if err := w.writeBool(d); err != nil {
+func (w *BinaryWriter) WriteFloat(name string, v float32, def bool) error {
+	if err := w.writeBool(def); err != nil {
 		return err
 	}
 
@@ -94,20 +99,20 @@ func (w *BinaryWriter) WriteFloat(name string, v float32, d bool) error {
 	return nil
 }
 
-func (w *BinaryWriter) WriteInt(name string, v int, d bool) error {
-	if err := w.writeBool(d); err != nil {
+func (w *BinaryWriter) WriteInt(name string, v int, def bool) error {
+	if err := w.writeBool(def); err != nil {
 		return err
 	}
 
-	if err := binary.Write(w.writer, binary.LittleEndian, v); err != nil {
+	if err := binary.Write(w.writer, binary.LittleEndian, int32(v)); err != nil {
 		return err
 	}
 
 	return nil
 }
 
-func (w *BinaryWriter) WriteString(name string, str string, d bool) error {
-	if err := w.writeBool(d); err != nil {
+func (w *BinaryWriter) WriteString(name string, str string, def bool) error {
+	if err := w.writeBool(def); err != nil {
 		return err
 	}
 

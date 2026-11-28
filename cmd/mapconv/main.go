@@ -45,7 +45,7 @@ func convertMap(fileName string) {
 	tiledMap := must(tiled.LoadFile(fileName))
 
 	mapSize := common.NewMapSize(tiledMap.Width, tiledMap.Height, tiledMap.TileWidth, tiledMap.TileHeight)
-	stage := game.NewStage(name, mapSize, nil, nil, nil)
+	stage := game.NewStage(name, mapSize)
 	world := ecs.NewWorld()
 
 	if tiledMap.Properties != nil {
@@ -78,6 +78,11 @@ func convertMap(fileName string) {
 			log.Fatalf("error creating output dir: %v", err)
 		}
 
-		stage.Save(outputDir)
+		writer := game.NewTextStageWriter(outputDir)
+		res := game.Must(writer.Write(stage))
+
+		fmt.Print(res.String())
+
+		//		stage.Save(outputDir)
 	}
 }

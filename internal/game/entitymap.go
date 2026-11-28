@@ -11,13 +11,23 @@ import (
 
 type EntityMap struct {
 	common.MapSize
-	entityTextures *rl.Texture2D
-	groundCorners  *rl.Texture2D
-	entities       []*ecs.Entity
+	groundCorners *rl.Texture2D
+	entities      []*ecs.Entity
 }
 
-func NewEntityMap(mapSize common.MapSize, entityTextures *rl.Texture2D, groundCorners *rl.Texture2D) *EntityMap {
-	return &EntityMap{MapSize: mapSize, entityTextures: entityTextures, groundCorners: groundCorners, entities: make([]*ecs.Entity, mapSize.Count())}
+func (m *EntityMap) Count() int {
+	c := 0
+	for _, entity := range m.entities {
+		if entity != nil {
+			c++
+		}
+	}
+
+	return c
+}
+
+func NewEntityMap(mapSize common.MapSize) *EntityMap {
+	return &EntityMap{MapSize: mapSize, entities: make([]*ecs.Entity, mapSize.Count())}
 }
 
 func (m *EntityMap) GetEnterPosition(tiles []*tiled.LayerTile) (common.BlockPosition, bool) {
@@ -88,12 +98,4 @@ func (m *EntityMap) TryRemoveEntity(doomed *ecs.Entity) bool {
 	}
 
 	return false
-}
-
-func (m *EntityMap) GetEntityTextures() *rl.Texture2D {
-	return m.entityTextures
-}
-
-func (m *EntityMap) GetGroundCorners() *rl.Texture2D {
-	return m.groundCorners
 }

@@ -34,7 +34,7 @@ func (c *Collectable) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypeCollectable.Name)
 	r.ReadString()
 
-	ecs.WithChangedValue(r.ReadInt, func(amount int) {
+	ecs.WithNonDefaultValue(r.ReadInt, func(amount int) {
 		c.Amount = amount
 	})
 

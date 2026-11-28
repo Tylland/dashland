@@ -76,7 +76,7 @@ func TestBoulderTextRoundtrip(t *testing.T) {
 	blockPosition := common.NewBlockPosition(123, 456)
 
 	world := ecs.NewWorld()
-	stage := NewStage("test", common.NewMapSize(10, 10, 32, 32), nil, nil, nil)
+	stage := NewStage("test", common.NewMapSize(10, 10, 32, 32))
 
 	source := specs.Must(NewEntityAndHeader(types.EntityBoulder, world, stage, blockPosition))
 	source.WriteTo(writer)

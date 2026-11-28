@@ -2,27 +2,61 @@ package game
 
 import (
 	"encoding/binary"
+	"fmt"
 	"io"
+	"os"
+
+	"github.com/tylland/dashland/internal/ecs"
 )
 
 type BinaryReader struct {
 	reader io.Reader
 }
 
-func NewReader(reader io.Reader) *BinaryReader {
+func NewBinaryReader(reader io.Reader) *BinaryReader {
 	return &BinaryReader{reader: reader}
 }
 
-func (r *BinaryReader) Rewind() error {
-	// Reset to the start
+func (r *BinaryReader) Position() (int64, error) {
 	if seeker, ok := r.reader.(io.Seeker); ok {
-		_, err := seeker.Seek(0, io.SeekStart)
+		return seeker.Seek(0, io.SeekCurrent)
+	}
+
+	return 0, fmt.Errorf("%T is not a seeker", r.reader)
+}
+
+func (r *BinaryReader) MoveTo(pos int64) error {
+	if seeker, ok := r.reader.(io.Seeker); ok {
+		_, err := seeker.Seek(pos, io.SeekStart)
 		if err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+func (r *BinaryReader) Peek[T any, PT interface {
+	*T
+	ecs.ReaderFrom
+}]() (*T, error) {
+
+	pos, err := r.Position()
+	if err != nil {
+		return nil, err
+	}
+
+	t := new(T)
+	p := PT(t)
+	if err := p.ReadFrom(r); err != nil {
+		return nil, err
+	}
+
+	if err := r.MoveTo(pos); err != nil {
+		return nil, err
+	}
+
+	return t, nil
 }
 
 func (r *BinaryReader) ConsumeSection(expected string) int {
@@ -41,7 +75,7 @@ func (r *BinaryReader) ConsumeSection(expected string) int {
 }
 
 func (r *BinaryReader) readString() (string, error) {
-	var lenght int
+	var lenght uint32
 
 	if err := binary.Read(r.reader, binary.LittleEndian, &lenght); err != nil {
 		return "", err
@@ -57,7 +91,7 @@ func (r *BinaryReader) readString() (string, error) {
 
 func (r *BinaryReader) ReadSection() (string, int, error) {
 	var str string
-	var ver int
+	var ver uint32
 
 	if s, err := r.readString(); err == nil {
 		str = s
@@ -69,7 +103,7 @@ func (r *BinaryReader) ReadSection() (string, int, error) {
 		return "", 0, err
 	}
 
-	return str, ver, nil
+	return str, int(ver), nil
 }
 
 func (r *BinaryReader) readValue[T any]() (T, bool, error) {
@@ -100,7 +134,9 @@ func (r *BinaryReader) ReadFloat() (float32, bool, error) {
 }
 
 func (r *BinaryReader) ReadInt() (int, bool, error) {
-	return r.readValue[int]()
+	val, def, err := r.readValue[int32]()
+
+	return int(val), def, err
 }
 
 func (r *BinaryReader) ReadString() (string, bool, error) {
@@ -118,4 +154,14 @@ func (r *BinaryReader) ReadString() (string, bool, error) {
 	}
 
 	return val, def, nil
+}
+
+func NewBinaryFileReader(fileName string) (*BinaryReader, error) {
+	file, err := os.Open(fileName)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return NewBinaryReader(file), nil
 }

@@ -3,7 +3,6 @@ package game
 import (
 	"fmt"
 
-	rl "github.com/gen2brain/raylib-go/raylib"
 	"github.com/tylland/dashland/internal/common"
 	"github.com/tylland/dashland/internal/components"
 	"github.com/tylland/dashland/internal/ecs"
@@ -11,16 +10,11 @@ import (
 
 type BlockMap struct {
 	common.MapSize
-	blockTextures *rl.Texture2D
-	blocks        []*ecs.Entity
+	blocks []*ecs.Entity
 }
 
-func NewBlockMap(mapSize common.MapSize, blockTextures *rl.Texture2D) *BlockMap {
-	return &BlockMap{MapSize: mapSize, blockTextures: blockTextures, blocks: make([]*ecs.Entity, mapSize.Count())}
-}
-
-func (bm *BlockMap) GetBlockTextures() *rl.Texture2D {
-	return bm.blockTextures
+func NewBlockMap(mapSize common.MapSize) *BlockMap {
+	return &BlockMap{MapSize: mapSize, blocks: make([]*ecs.Entity, mapSize.Count())}
 }
 
 func (bm *BlockMap) CheckBlockAtPosition(blockType ecs.EntityType, position common.BlockPosition) bool {
@@ -47,6 +41,17 @@ func (bm *BlockMap) CheckNeighbourTypes(blockType ecs.EntityType, position commo
 	neighbours[UnderRight] = bm.CheckBlockAtPosition(blockType, position.Offset(BlockRight, BlockUnder))
 
 	return
+}
+
+func (bm *BlockMap) Count() int {
+	c := 0
+	for _, block := range bm.blocks {
+		if block != nil {
+			c++
+		}
+	}
+
+	return c
 }
 
 func (bm *BlockMap) PrintBlockMap() {

@@ -19,10 +19,24 @@ func NewTextReader(r io.Reader) *TextReader {
 	return &TextReader{source: r, reader: bufio.NewReader(r)}
 }
 
-func (r *TextReader) Rewind() error {
-	// Reset to the start
+func (r *TextReader) Position() (int64, error) {
 	if seeker, ok := r.source.(io.Seeker); ok {
-		_, err := seeker.Seek(0, io.SeekStart)
+		pos, err := seeker.Seek(0, io.SeekCurrent)
+		if err != nil {
+			return 0, err
+		}
+
+		r.reader.Reset(r.source)
+
+		return pos, nil
+	}
+
+	return 0, fmt.Errorf("%T is not a seeker", r.source)
+}
+
+func (r *TextReader) MoveTo(pos int64) error {
+	if seeker, ok := r.source.(io.Seeker); ok {
+		_, err := seeker.Seek(pos, io.SeekStart)
 		if err != nil {
 			return err
 		}
@@ -69,59 +83,60 @@ func (r *TextReader) readLine() (string, error) {
 }
 
 func (r *TextReader) readValue() (string, bool, error) {
-	var changed bool
+	var def bool
 	line, err := r.readLine()
 
 	if err != nil {
-		return "", changed, fmt.Errorf("invalid format")
+		return "", def, fmt.Errorf("invalid format")
 	}
 
-	if strings.HasPrefix(line, TokenChanged) {
-		changed = true
-		line = strings.TrimPrefix(line, TokenChanged)
+	if strings.HasPrefix(line, TokenNotDefault) {
+		line = strings.TrimPrefix(line, TokenNotDefault)
+	} else {
+		def = true
 	}
 
-	return strings.TrimSpace(line), changed, nil
+	return strings.TrimSpace(line), def, nil
 }
 
 func (r *TextReader) readNumValues() (bool, string, string, error) {
-	str, changed, err := r.readValue()
+	str, def, err := r.readValue()
 
 	if err != nil {
-		return changed, "", "", fmt.Errorf("read value: %w", err)
+		return def, "", "", fmt.Errorf("read value: %w", err)
 	}
 
 	nums := strings.Split(str, TokenSeparator)
 
 	if len(nums) != 2 {
-		return changed, "", "", fmt.Errorf("invalid format")
+		return def, "", "", fmt.Errorf("invalid format")
 	}
 
-	return changed, strings.TrimSpace(nums[0]), strings.TrimSpace(nums[1]), nil
+	return def, strings.TrimSpace(nums[0]), strings.TrimSpace(nums[1]), nil
 }
 
 func (r *TextReader) ReadBool() (bool, bool, error) {
-	str, changed, err := r.readValue()
+	val, def, err := r.readValue()
 
 	if err != nil {
-		return false, changed, fmt.Errorf("read value: %w", err)
+		return false, def, fmt.Errorf("read value: %w", err)
 	}
 
-	v, err := strconv.ParseBool(str)
+	v, err := strconv.ParseBool(val)
 
-	return v, changed, err
+	return v, def, err
 }
 
 func (r *TextReader) ReadEnum() (uint32, bool, error) {
-	str, changed, err := r.readValue()
+	str, def, err := r.readValue()
 
 	v, err := strconv.ParseUint(str, 10, 32)
 
-	return uint32(v), changed, err
+	return uint32(v), def, err
 }
 
 func (r *TextReader) ReadFloat() (float32, bool, error) {
-	changed, _, hex, err := r.readNumValues()
+	def, _, hex, err := r.readNumValues()
 
 	u32, err := strconv.ParseUint(hex, 16, 32)
 	if err != nil {
@@ -130,11 +145,11 @@ func (r *TextReader) ReadFloat() (float32, bool, error) {
 
 	v := math.Float32frombits(uint32(u32))
 
-	return v, changed, err
+	return v, def, err
 }
 
 func (r *TextReader) ReadInt() (int, bool, error) {
-	changed, dec, _, err := r.readNumValues()
+	def, dec, _, err := r.readNumValues()
 
 	v, err := strconv.ParseInt(dec, 10, 32)
 
@@ -142,7 +157,7 @@ func (r *TextReader) ReadInt() (int, bool, error) {
 		return -1, false, err
 	}
 
-	return int(v), changed, nil
+	return int(v), def, nil
 }
 
 func (r *TextReader) ReadSection() (string, int, error) {
