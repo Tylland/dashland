@@ -1,6 +1,8 @@
 package systems
 
 import (
+	"fmt"
+
 	"github.com/tylland/dashland/internal/common"
 	"github.com/tylland/dashland/internal/components"
 	"github.com/tylland/dashland/internal/ecs"
@@ -45,5 +47,9 @@ func (s *Cleanup) Update(world *ecs.World, deltaTime float32) {
 }
 
 func (s *Cleanup) handleStageChange(statechance *game.StageChangeEvent) {
-	s.loader.LoadStage(statechance.Stage, statechance.Position)
+	err := s.loader.LoadStage(statechance.Stage, statechance.Position)
+
+	if err != nil {
+		panic(fmt.Errorf("loading stage %q: %w", statechance.Stage, err))
+	}
 }

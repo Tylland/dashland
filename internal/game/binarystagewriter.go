@@ -50,6 +50,8 @@ func (w *BinaryStageWriter) Write(stage *Stage) (*StageFileResult, error) {
 		c++
 	}
 
+	writer.Close()
+
 	if c != stage.SavedEntities {
 		panic(fmt.Errorf("Expected to save %d entities, got %d ", stage.SavedEntities, c))
 	}

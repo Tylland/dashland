@@ -1,7 +1,6 @@
 package game
 
 import (
-	"bufio"
 	"encoding/binary"
 	"fmt"
 	"io"
@@ -15,7 +14,15 @@ type BinaryWriter struct {
 }
 
 func NewBinaryWriter(w io.Writer) *BinaryWriter {
-	return &BinaryWriter{writer: bufio.NewWriter(w)}
+	return &BinaryWriter{writer: w}
+}
+
+func (w *BinaryWriter) Close() error {
+	if c, ok := w.writer.(io.Closer); ok {
+		return c.Close()
+	}
+
+	return nil
 }
 
 func (w *BinaryWriter) writeBool(v bool) error {

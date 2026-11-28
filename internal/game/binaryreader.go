@@ -28,12 +28,10 @@ func (r *BinaryReader) Position() (int64, error) {
 func (r *BinaryReader) MoveTo(pos int64) error {
 	if seeker, ok := r.reader.(io.Seeker); ok {
 		_, err := seeker.Seek(pos, io.SeekStart)
-		if err != nil {
-			return err
-		}
+		return err
 	}
 
-	return nil
+	return fmt.Errorf("%T is not a seeker", r.reader)
 }
 
 func (r *BinaryReader) Peek[T any, PT interface {
@@ -48,6 +46,7 @@ func (r *BinaryReader) Peek[T any, PT interface {
 
 	t := new(T)
 	p := PT(t)
+
 	if err := p.ReadFrom(r); err != nil {
 		return nil, err
 	}
@@ -164,4 +163,11 @@ func NewBinaryFileReader(fileName string) (*BinaryReader, error) {
 	}
 
 	return NewBinaryReader(file), nil
+}
+
+func (r *BinaryReader) Close() error {
+	if closer, ok := r.reader.(io.Closer); ok {
+		return closer.Close()
+	}
+	return nil
 }
