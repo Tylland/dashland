@@ -29,13 +29,13 @@ type DashlandGame struct {
 	Sounds
 	camera      game.Camera
 	world       *ecs.World
+	stageSource *game.StageSource
 	stage       *game.Stage
 	player      *ecs.Entity
-	stageReader game.StageReader
 }
 
-func NewGame(screenWidth int, screenHeight int) *DashlandGame {
-	game := DashlandGame{Screen: game.Screen{Width: screenWidth, Height: screenHeight}, world: ecs.NewWorld()}
+func NewGame(screenWidth int, screenHeight int, stageSource *game.StageSource) *DashlandGame {
+	game := DashlandGame{Width: screenWidth, Height: screenHeight, world: ecs.NewWorld(), stageSource: stageSource}
 
 	game.LoadSounds(filepath.Join(assetsBase, "sounds"))
 
@@ -124,10 +124,13 @@ func (g *DashlandGame) saveStageSnapshot(stage *game.Stage) {
 func (g *DashlandGame) LoadStage(name string, position common.BlockPosition) error {
 	g.world.Clear()
 
-	path := filepath.Join(StageRootPath, name)
+	var reader game.StageReader
 
-	//reader := game.NewTextStageReader(path, g.world)
-	reader := game.NewBinaryStageReader(filepath.Join(path, "stage.bin"), g.world)
+	if g.stageSource.Binary {
+		reader = game.NewBinaryStageReader(filepath.Join(g.stageSource.RootDir, name, "stage.bin"), g.world)
+	} else {
+		reader = game.NewTextStageReader(filepath.Join(g.stageSource.RootDir, name), g.world)
+	}
 
 	stage, res, err := reader.Read()
 

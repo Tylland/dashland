@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"os"
+	"path/filepath"
 	"reflect"
 )
 
@@ -131,6 +132,11 @@ func (w *BinaryWriter) WriteString(name string, str string, def bool) error {
 }
 
 func NewBinaryFileWriter(fileName string) (*BinaryWriter, error) {
+
+	if err := os.MkdirAll(filepath.Dir(fileName), 0755); err != nil {
+		return nil, fmt.Errorf("creating directory for %q: %w", fileName, err)
+	}
+
 	file, err := os.Create(fileName)
 
 	if err != nil {

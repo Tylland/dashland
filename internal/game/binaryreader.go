@@ -155,6 +155,13 @@ func (r *BinaryReader) ReadString() (string, bool, error) {
 	return val, def, nil
 }
 
+func (r *BinaryReader) Close() error {
+	if closer, ok := r.reader.(io.Closer); ok {
+		return closer.Close()
+	}
+	return nil
+}
+
 func NewBinaryFileReader(fileName string) (*BinaryReader, error) {
 	file, err := os.Open(fileName)
 
@@ -165,9 +172,12 @@ func NewBinaryFileReader(fileName string) (*BinaryReader, error) {
 	return NewBinaryReader(file), nil
 }
 
-func (r *BinaryReader) Close() error {
-	if closer, ok := r.reader.(io.Closer); ok {
-		return closer.Close()
+func NewBinaryArchiveReader(fileName string) (*BinaryReader, error) {
+	file, err := os.Open(fileName)
+
+	if err != nil {
+		return nil, err
 	}
-	return nil
+
+	return NewBinaryReader(file), nil
 }

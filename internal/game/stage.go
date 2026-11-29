@@ -17,6 +17,11 @@ type SoundPlayer interface {
 	PlayFx(name string)
 }
 
+type StageSource struct {
+	RootDir string
+	Binary  bool
+}
+
 type StageWriter interface {
 	Write(stage *Stage) (*StageFileResult, error)
 }

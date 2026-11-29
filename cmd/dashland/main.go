@@ -10,6 +10,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 	"github.com/tylland/dashland/internal"
 	"github.com/tylland/dashland/internal/common"
+	"github.com/tylland/dashland/internal/game"
 )
 
 const (
@@ -39,7 +40,9 @@ func main() {
 
 	rl.InitAudioDevice()
 
-	game := internal.NewGame(screenWidth, screenHeight)
+	stageSource := &game.StageSource{RootDir: "assets/stages", Binary: true}
+
+	game := internal.NewGame(screenWidth, screenHeight, stageSource)
 	defer game.Unload()
 
 	err := game.LoadStage("start", common.NewBlockPosition(0, 0))

@@ -28,6 +28,9 @@ func must[T any](t T, err error) T {
 }
 
 func main() {
+	wd, _ := os.Getwd()
+	fmt.Printf("working directory: %q", wd)
+
 	mapFiles := must(filepath.Glob(MapsRootPath + "\\" + "*.tmx"))
 
 	fmt.Println(mapFiles)

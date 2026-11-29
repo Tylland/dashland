@@ -1,6 +1,8 @@
 package assets
 
 import (
+	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -8,7 +10,7 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-const assetbase string = "../../assets"
+const assetbase string = "assets"
 const textureDir string = "images"
 
 var textures map[string]*rl.Texture2D = make(map[string]*rl.Texture2D)
@@ -33,6 +35,9 @@ func loadTexture(name, path string) *rl.Texture2D {
 		return t
 	}
 	mu.Unlock()
+
+	wd, _ := os.Getwd()
+	fmt.Printf("reading texture %q drom %q", path, wd)
 
 	tex := rl.LoadTexture(path)
 
