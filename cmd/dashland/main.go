@@ -40,7 +40,7 @@ func main() {
 
 	rl.InitAudioDevice()
 
-	stageSource := &game.StageSource{RootDir: "assets/stages", Binary: true}
+	stageSource := &game.StageSource{RootDir: "assets/stages", Binary: false}
 
 	game := internal.NewGame(screenWidth, screenHeight, stageSource)
 	defer game.Unload()

@@ -175,7 +175,7 @@ func (r *TextReader) ReadSection() (string, int, error) {
 		return "", ver, fmt.Errorf("invalid format, %q is missing for label", TokenLabel)
 	}
 
-	parts := strings.Split(line, "@")
+	parts := strings.Split(line, TokenVersion)
 
 	if len(parts) == 2 {
 		if v, err := strconv.Atoi(strings.TrimSpace(parts[1])); err == nil {

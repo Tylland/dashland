@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	rl "github.com/gen2brain/raylib-go/raylib"
 	"github.com/lafriks/go-tiled"
 	"github.com/tylland/dashland/internal/common"
 	"github.com/tylland/dashland/internal/ecs"
@@ -30,6 +31,10 @@ func must[T any](t T, err error) T {
 func main() {
 	wd, _ := os.Getwd()
 	fmt.Printf("working directory: %q", wd)
+
+	rl.SetConfigFlags(rl.FlagWindowHidden)
+	rl.InitWindow(640, 450, "Release")
+	defer rl.CloseWindow()
 
 	mapFiles := must(filepath.Glob(MapsRootPath + "\\" + "*.tmx"))
 

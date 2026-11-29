@@ -15,7 +15,7 @@ import (
 const (
 	TokenIndent     = " "
 	TokenLabel      = "#"
-	TokenVersion    = "@"
+	TokenVersion    = "@v"
 	TokenDefault    = " "
 	TokenNotDefault = "*"
 	TokenComment    = "//"
