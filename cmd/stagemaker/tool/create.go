@@ -8,6 +8,7 @@ import (
 	"github.com/tylland/dashland/internal/common"
 	"github.com/tylland/dashland/internal/ecs"
 	"github.com/tylland/dashland/internal/game"
+	"github.com/tylland/dashland/internal/game/types"
 	"github.com/tylland/dashland/internal/gui"
 )
 
@@ -30,9 +31,9 @@ type ToolbarWorkspace interface {
 
 const cellSize = 32 // world units per grid cell; entities are drawn cellSize x cellSize
 
-// FillRectTool fills a dragged rectangle of grid cells with the selected entity.
+// CreateTool fills a dragged rectangle of grid cells with the selected entity.
 // Cells are aligned to the world grid, so repeated fills line up exactly.
-type FillRectTool struct {
+type CreateTool struct {
 	active   bool // tool is selected
 	dragging bool
 	start    common.BlockPosition // cell coordinates where the drag began
@@ -41,16 +42,16 @@ type FillRectTool struct {
 	ws       ToolbarWorkspace
 }
 
-func NewFillRectTool(stage *game.Stage) *FillRectTool {
-	return &FillRectTool{stage: stage}
+func NewFillRectTool(stage *game.Stage) *CreateTool {
+	return &CreateTool{stage: stage}
 }
 
 // Lifetime
-func (t *FillRectTool) IsActive() bool {
+func (t *CreateTool) IsActive() bool {
 	return t.active
 }
 
-func (t *FillRectTool) Activate(tb gui.ToolBar) {
+func (t *CreateTool) Activate(tb gui.ToolBar) {
 	t.active = true
 
 	if ws, ok := tb.Workspace().(ToolbarWorkspace); ok {
@@ -59,16 +60,16 @@ func (t *FillRectTool) Activate(tb gui.ToolBar) {
 	}
 }
 
-func (t *FillRectTool) Deactivate() {
+func (t *CreateTool) Deactivate() {
 	t.active = false
 }
 
-func (t *FillRectTool) Cancel() {
+func (t *CreateTool) Cancel() {
 	t.dragging = false
 }
 
 // Mouse Tracking
-func (t *FillRectTool) WorldMouseDown(world rl.Vector2, button rl.MouseButton) {
+func (t *CreateTool) WorldMouseDown(world rl.Vector2, button rl.MouseButton) {
 	t.dragging = true
 
 	t.start, _ = t.stage.ClampedBlockPosition(world)
@@ -76,7 +77,7 @@ func (t *FillRectTool) WorldMouseDown(world rl.Vector2, button rl.MouseButton) {
 	t.end = t.start
 }
 
-func (t *FillRectTool) WorldMouseMove(world rl.Vector2) {
+func (t *CreateTool) WorldMouseMove(world rl.Vector2) {
 	if t.dragging {
 		//		t.endX, t.endY = cellOf(world)
 
@@ -86,7 +87,7 @@ func (t *FillRectTool) WorldMouseMove(world rl.Vector2) {
 	}
 }
 
-func (t *FillRectTool) WorldMouseUp(world rl.Vector2, button rl.MouseButton) {
+func (t *CreateTool) WorldMouseUp(world rl.Vector2, button rl.MouseButton) {
 	if t.dragging {
 		//		t.endX, t.endY = cellOf(world)
 		t.end, _ = t.stage.ClampedBlockPosition(world)
@@ -96,7 +97,7 @@ func (t *FillRectTool) WorldMouseUp(world rl.Vector2, button rl.MouseButton) {
 	t.Cancel()
 }
 
-func (t *FillRectTool) ScreenMouseMove(coord rl.Vector2) {
+func (t *CreateTool) ScreenMouseMove(coord rl.Vector2) {
 	if t.dragging {
 		t.DrawLabel(coord)
 	}
@@ -108,7 +109,7 @@ func cellOf(world rl.Vector2) (int, int) {
 }
 
 // Cells returns the dragged range as inclusive, normalized cell coordinates.
-func (t *FillRectTool) Cells() (x0, y0, x1, y1 int) {
+func (t *CreateTool) Cells() (x0, y0, x1, y1 int) {
 	x0, x1 = t.start.X, t.end.X
 	y0, y1 = t.start.Y, t.end.Y
 	if x0 > x1 {
@@ -121,7 +122,7 @@ func (t *FillRectTool) Cells() (x0, y0, x1, y1 int) {
 }
 
 // DrawPreview draws the selection and ghost entities (call in world space).
-func (t *FillRectTool) DrawPreview(e *gui.EntityItem, tint rl.Color, zoom float32) {
+func (t *CreateTool) DrawPreview(e *gui.EntityItem, tint rl.Color, zoom float32) {
 	if !t.dragging {
 		return
 	}
@@ -140,7 +141,7 @@ func (t *FillRectTool) DrawPreview(e *gui.EntityItem, tint rl.Color, zoom float3
 }
 
 // DrawLabel shows "W x H = N" next to the mouse (call in screen space).
-func (t *FillRectTool) DrawLabel(mouse rl.Vector2) {
+func (t *CreateTool) DrawLabel(mouse rl.Vector2) {
 	if !t.dragging {
 		return
 	}
@@ -156,7 +157,7 @@ func (t *FillRectTool) DrawLabel(mouse rl.Vector2) {
 	rl.DrawText(txt, int32(r.X)+8, int32(r.Y)+5, 16, col)
 }
 
-func (t *FillRectTool) CreateEntities() {
+func (t *CreateTool) CreateEntities() {
 
 	x0, y0, x1, y1 := t.Cells()
 
@@ -166,11 +167,20 @@ func (t *FillRectTool) CreateEntities() {
 
 			entity := game.Must(game.NewEntityAndHeader(t.ws.SelectedEntity().Type, t.ws.World(), t.ws.Stage(), pos))
 
-			if existing, ok := t.ws.Stage().GetEntityAtPosition(pos); ok {
-				t.ws.World().RemoveEntity(existing)
-			}
+			if entity.Category == types.EntityCategoryBlock {
+				if existing, ok := t.ws.Stage().GetBlockAtPosition(pos); ok {
+					t.ws.World().RemoveEntity(existing)
+				}
 
-			t.ws.Stage().SetEntity(entity, pos)
+				t.ws.Stage().SetBlock(entity, pos)
+
+			} else {
+				if existing, ok := t.ws.Stage().GetEntityAtPosition(pos); ok {
+					t.ws.World().RemoveEntity(existing)
+				}
+
+				t.ws.Stage().SetEntity(entity, pos)
+			}
 		}
 	}
 

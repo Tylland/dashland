@@ -333,15 +333,24 @@ func entitySource(entityType ecs.EntityType) rl.Rectangle {
 	return rl.NewRectangle(float32(entityType)*32, 0, 32, 32)
 }
 
+func createBlockItem(entityType ecs.EntityType) *gui.EntityItem {
+	return gui.NewEntityItem(entityType, assets.LoadTexture("blocks"), entitySource(entityType))
+}
+
 func createEntityItem(entityType ecs.EntityType) *gui.EntityItem {
 	return gui.NewEntityItem(entityType, assets.LoadTexture("entities"), entitySource(entityType))
 }
+
 func createEnemyItem(entityType ecs.EntityType) *gui.EntityItem {
 	return gui.NewEntityItem(entityType, assets.LoadTexture("enemies"), entitySource(entityType))
 }
 
 func CreateEntityItems() []*gui.EntityItem {
 	return []*gui.EntityItem{
+		createBlockItem(types.EntityBedrock),
+		createBlockItem(types.EntityVoid),
+		createBlockItem(types.EntitySoil),
+		createBlockItem(types.EntityWall),
 		createEntityItem(types.EntityDiamond),
 		createEntityItem(types.EntityBoulder),
 		createEntityItem(types.EntityMagicWall),
@@ -353,8 +362,8 @@ func CreateEntityItems() []*gui.EntityItem {
 
 type StageMakerWorkspace struct {
 	world             *ecs.World
-	view              *gui.View
 	stage             *game.Stage
+	view              *gui.View
 	stagePath         string
 	entities          []*gui.EntityItem
 	selectedEntity    int
