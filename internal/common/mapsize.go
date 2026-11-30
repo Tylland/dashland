@@ -32,21 +32,21 @@ func (s *MapSize) WriteTo(w ecs.Writer) error {
 func (s *MapSize) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection("size")
 
-	ecs.WithNonDefaultValue(r.ReadInt, func(width int) {
+	if width, def, err := r.ReadInt(); err == nil && !def {
 		s.Width = width
-	})
+	}
 
-	ecs.WithNonDefaultValue(r.ReadInt, func(height int) {
+	if height, def, err := r.ReadInt(); err == nil && !def {
 		s.Height = height
-	})
+	}
 
-	ecs.WithNonDefaultValue(r.ReadFloat, func(blockWidth float32) {
+	if blockWidth, def, err := r.ReadFloat(); err == nil && !def {
 		s.BlockWidth = blockWidth
-	})
+	}
 
-	ecs.WithNonDefaultValue(r.ReadFloat, func(blockHeight float32) {
+	if blockHeight, def, err := r.ReadFloat(); err == nil && !def {
 		s.BlockHeight = blockHeight
-	})
+	}
 
 	return nil
 }

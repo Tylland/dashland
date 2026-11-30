@@ -26,16 +26,14 @@ func (c *BlockCorners) ReadFrom(r ecs.Reader) error {
 	ver := r.ConsumeSection(types.ComponentTypeBlock.Name)
 
 	if ver >= 2 {
-		if err := ecs.WithNonDefaultValue(r.ReadBool, func(value bool) {
+		if value, def, err := r.ReadBool(); err == nil && !def {
 			c.HasCorners = value
-		}); err != nil {
-			return err
 		}
 	}
 
 	for i := range c.Corners {
-		if err := ecs.WithNonDefaultValue(r.ReadInt, func(value int) { c.Corners[i] = uint8(value) }); err != nil {
-			return err
+		if val, def, err := r.ReadInt(); err == nil && !def {
+			c.Corners[i] = uint8(val)
 		}
 	}
 

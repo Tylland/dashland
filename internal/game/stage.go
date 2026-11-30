@@ -220,17 +220,13 @@ func (s *Stage) WriteTo(w ecs.Writer) error {
 func (s *Stage) ReadFrom(r ecs.Reader) error {
 	ver := r.ConsumeSection("stage")
 
-	if err := ecs.WithNonDefaultValue(r.ReadString, func(name string) {
+	if name, def, err := r.ReadString(); err == nil && !def {
 		s.Name = name
-	}); err != nil {
-		return err
 	}
 
 	if ver >= 2 {
-		if err := ecs.WithNonDefaultValue(r.ReadInt, func(ents int) {
+		if ents, def, err := r.ReadInt(); err == nil && !def {
 			s.SavedEntities = ents
-		}); err != nil {
-			return err
 		}
 	}
 
@@ -247,85 +243,85 @@ func (s *Stage) ReadFrom(r ecs.Reader) error {
 	}
 
 	r.ConsumeSection("enter position")
-	if err := ecs.WithNonDefaultValue(r.ReadInt, func(x int) {
+	if x, def, err := r.ReadInt(); err != nil {
+		return err
+	} else if !def {
 		s.EnterPosition.X = x
-	}); err != nil {
-		return err
 	}
-	if err := ecs.WithNonDefaultValue(r.ReadInt, func(y int) {
-		s.EnterPosition.Y = y
-	}); err != nil {
+	if y, def, err := r.ReadInt(); err != nil {
 		return err
+	} else if !def {
+		s.EnterPosition.Y = y
 	}
 
 	r.ConsumeSection("exit position")
-	if err := ecs.WithNonDefaultValue(r.ReadInt, func(x int) {
+	if x, def, err := r.ReadInt(); err != nil {
+		return err
+	} else if !def {
 		s.ExitPosition.X = x
-	}); err != nil {
-		return err
 	}
-	if err := ecs.WithNonDefaultValue(r.ReadInt, func(y int) {
-		s.ExitPosition.Y = y
-	}); err != nil {
+	if y, def, err := r.ReadInt(); err != nil {
 		return err
+	} else if !def {
+		s.ExitPosition.Y = y
 	}
 
 	r.ConsumeSection("exit condition")
-	if err := ecs.WithNonDefaultValue(r.ReadBool, func(exitCondition bool) {
-		s.ExitCondition = exitCondition
-	}); err != nil {
+	if exitCondition, def, err := r.ReadBool(); err != nil {
 		return err
+	} else if !def {
+		s.ExitCondition = exitCondition
 	}
 
 	r.ConsumeSection("diamonds")
-	if err := ecs.WithNonDefaultValue(r.ReadInt, func(diamondsRequired int) {
+	if diamondsRequired, def, err := r.ReadInt(); err != nil {
+		return err
+	} else if !def {
 		s.DiamondsRequired = diamondsRequired
-	}); err != nil {
-		return err
 	}
-	if err := ecs.WithNonDefaultValue(r.ReadInt, func(diamondPoints int) {
+	if diamondPoints, def, err := r.ReadInt(); err != nil {
+		return err
+	} else if !def {
 		s.DiamondPoints = diamondPoints
-	}); err != nil {
-		return err
 	}
-	if err := ecs.WithNonDefaultValue(r.ReadInt, func(diamondBonusPoints int) {
-		s.DiamondBonusPoints = diamondBonusPoints
-	}); err != nil {
+	if diamondBonusPoints, def, err := r.ReadInt(); err != nil {
 		return err
+	} else if !def {
+		s.DiamondBonusPoints = diamondBonusPoints
 	}
 
 	r.ConsumeSection("time")
-	if err := ecs.WithNonDefaultValue(r.ReadInt, func(timeLimit int) {
+	if timeLimit, def, err := r.ReadInt(); err != nil {
+		return err
+	} else if !def {
 		s.TimeLimit = timeLimit
-	}); err != nil {
-		return err
 	}
-	if err := ecs.WithNonDefaultValue(r.ReadFloat, func(timeRemaining float32) {
+	if timeRemaining, def, err := r.ReadFloat(); err != nil {
+		return err
+	} else if !def {
 		s.TimeRemaining = timeRemaining
-	}); err != nil {
-		return err
 	}
-	if err := ecs.WithNonDefaultValue(r.ReadBool, func(timeExpired bool) {
-		s.TimeExpired = timeExpired
-	}); err != nil {
+	if timeExpired, def, err := r.ReadBool(); err != nil {
 		return err
+	} else if !def {
+		s.TimeExpired = timeExpired
 	}
 
 	r.ConsumeSection("magic wall")
-	if err := ecs.WithNonDefaultValue(r.ReadBool, func(magicWallActive bool) {
+	if magicWallActive, def, err := r.ReadBool(); err != nil {
+		return err
+	} else if !def {
 		s.MagicWallActive = magicWallActive
-	}); err != nil {
-		return err
 	}
-	if err := ecs.WithNonDefaultValue(r.ReadFloat, func(magicWallDuration float32) {
+	if magicWallDuration, def, err := r.ReadFloat(); err != nil {
+		return err
+	} else if !def {
 		s.MagicWallDuration = magicWallDuration
-	}); err != nil {
-		return err
 	}
-	if err := ecs.WithNonDefaultValue(r.ReadFloat, func(magicWallTimer float32) {
-		s.MagicWallTimer = magicWallTimer
-	}); err != nil {
+	if magicWallTimer, def, err := r.ReadFloat(); err != nil {
 		return err
+	} else if !def {
+		s.MagicWallTimer = magicWallTimer
 	}
 
 	s.counters.ReadFrom(r)

@@ -51,21 +51,21 @@ func (c *Door) WriteTo(w ecs.Writer) error {
 func (c *Door) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypeDoor.Name)
 
-	ecs.WithNonDefaultValue(r.ReadString, func(stage string) {
+	if stage, def, err := r.ReadString(); err == nil && !def {
 		c.Stage = stage
-	})
+	}
 
-	ecs.WithNonDefaultValue(r.ReadInt, func(x int) {
+	if x, def, err := r.ReadInt(); err == nil && !def {
 		c.Position.X = x
-	})
+	}
 
-	ecs.WithNonDefaultValue(r.ReadInt, func(y int) {
+	if y, def, err := r.ReadInt(); err == nil && !def {
 		c.Position.Y = y
-	})
+	}
 
-	ecs.WithNonDefaultValue(r.ReadEnum, func(val uint32) {
+	if val, def, err := r.ReadEnum(); err == nil && !def {
 		c.State = DoorState(val)
-	})
+	}
 
 	return nil
 }

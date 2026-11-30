@@ -62,21 +62,21 @@ func (c *Position) WriteTo(w ecs.Writer) error {
 func (c *Position) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypePosition.Name)
 
-	ecs.WithNonDefaultValue(r.ReadInt, func(x int) {
+	if x, def, err := r.ReadInt(); err == nil && !def {
 		c.CurrentBlockPosition.X = x
-	})
+	}
 
-	ecs.WithNonDefaultValue(r.ReadInt, func(y int) {
+	if y, def, err := r.ReadInt(); err == nil && !def {
 		c.CurrentBlockPosition.Y = y
-	})
+	}
 
-	ecs.WithNonDefaultValue(r.ReadFloat, func(x float32) {
+	if x, def, err := r.ReadFloat(); err == nil && !def {
 		c.Vector2.X = x
-	})
+	}
 
-	ecs.WithNonDefaultValue(r.ReadFloat, func(y float32) {
+	if y, def, err := r.ReadFloat(); err == nil && !def {
 		c.Vector2.Y = y
-	})
+	}
 
 	return nil
 }

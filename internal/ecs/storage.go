@@ -45,18 +45,3 @@ type Transferer interface {
 	WriterTo
 	ReaderFrom
 }
-
-//Deprecated: asdsd
-func WithNonDefaultValue[T any](fetch func() (T, bool, error), update func(T)) error {
-	val, def, err := fetch()
-
-	if err != nil {
-		return err
-	}
-
-	if !def {
-		update(val)
-	}
-
-	return nil
-}
