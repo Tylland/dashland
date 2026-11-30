@@ -27,13 +27,13 @@ type ToolbarWorkspace interface {
 	SetSelectedTarget(target *Target)
 }
 
-// ------------------------------------------------------------------ Rectangle grid tool
+// Create Entity tool
 
 const cellSize = 32 // world units per grid cell; entities are drawn cellSize x cellSize
 
-// CreateTool fills a dragged rectangle of grid cells with the selected entity.
+// CreateEntityTool fills a dragged rectangle of grid cells with the selected entity.
 // Cells are aligned to the world grid, so repeated fills line up exactly.
-type CreateTool struct {
+type CreateEntityTool struct {
 	active   bool // tool is selected
 	dragging bool
 	start    common.BlockPosition // cell coordinates where the drag began
@@ -42,16 +42,16 @@ type CreateTool struct {
 	ws       ToolbarWorkspace
 }
 
-func NewFillRectTool(stage *game.Stage) *CreateTool {
-	return &CreateTool{stage: stage}
+func NewCreateEntityTool(stage *game.Stage) *CreateEntityTool {
+	return &CreateEntityTool{stage: stage}
 }
 
 // Lifetime
-func (t *CreateTool) IsActive() bool {
+func (t *CreateEntityTool) IsActive() bool {
 	return t.active
 }
 
-func (t *CreateTool) Activate(tb gui.ToolBar) {
+func (t *CreateEntityTool) Activate(tb gui.ToolBar) {
 	t.active = true
 
 	if ws, ok := tb.Workspace().(ToolbarWorkspace); ok {
@@ -60,16 +60,16 @@ func (t *CreateTool) Activate(tb gui.ToolBar) {
 	}
 }
 
-func (t *CreateTool) Deactivate() {
+func (t *CreateEntityTool) Deactivate() {
 	t.active = false
 }
 
-func (t *CreateTool) Cancel() {
+func (t *CreateEntityTool) Cancel() {
 	t.dragging = false
 }
 
 // Mouse Tracking
-func (t *CreateTool) WorldMouseDown(world rl.Vector2, button rl.MouseButton) {
+func (t *CreateEntityTool) WorldMouseDown(world rl.Vector2, button rl.MouseButton) {
 	t.dragging = true
 
 	t.start, _ = t.stage.ClampedBlockPosition(world)
@@ -77,7 +77,7 @@ func (t *CreateTool) WorldMouseDown(world rl.Vector2, button rl.MouseButton) {
 	t.end = t.start
 }
 
-func (t *CreateTool) WorldMouseMove(world rl.Vector2) {
+func (t *CreateEntityTool) WorldMouseMove(world rl.Vector2) {
 	if t.dragging {
 		//		t.endX, t.endY = cellOf(world)
 
@@ -87,7 +87,7 @@ func (t *CreateTool) WorldMouseMove(world rl.Vector2) {
 	}
 }
 
-func (t *CreateTool) WorldMouseUp(world rl.Vector2, button rl.MouseButton) {
+func (t *CreateEntityTool) WorldMouseUp(world rl.Vector2, button rl.MouseButton) {
 	if t.dragging {
 		//		t.endX, t.endY = cellOf(world)
 		t.end, _ = t.stage.ClampedBlockPosition(world)
@@ -97,7 +97,7 @@ func (t *CreateTool) WorldMouseUp(world rl.Vector2, button rl.MouseButton) {
 	t.Cancel()
 }
 
-func (t *CreateTool) ScreenMouseMove(coord rl.Vector2) {
+func (t *CreateEntityTool) ScreenMouseMove(coord rl.Vector2) {
 	if t.dragging {
 		t.DrawLabel(coord)
 	}
@@ -109,7 +109,7 @@ func cellOf(world rl.Vector2) (int, int) {
 }
 
 // Cells returns the dragged range as inclusive, normalized cell coordinates.
-func (t *CreateTool) Cells() (x0, y0, x1, y1 int) {
+func (t *CreateEntityTool) Cells() (x0, y0, x1, y1 int) {
 	x0, x1 = t.start.X, t.end.X
 	y0, y1 = t.start.Y, t.end.Y
 	if x0 > x1 {
@@ -122,7 +122,7 @@ func (t *CreateTool) Cells() (x0, y0, x1, y1 int) {
 }
 
 // DrawPreview draws the selection and ghost entities (call in world space).
-func (t *CreateTool) DrawPreview(e *gui.EntityItem, tint rl.Color, zoom float32) {
+func (t *CreateEntityTool) DrawPreview(e *gui.EntityItem, tint rl.Color, zoom float32) {
 	if !t.dragging {
 		return
 	}
@@ -141,7 +141,7 @@ func (t *CreateTool) DrawPreview(e *gui.EntityItem, tint rl.Color, zoom float32)
 }
 
 // DrawLabel shows "W x H = N" next to the mouse (call in screen space).
-func (t *CreateTool) DrawLabel(mouse rl.Vector2) {
+func (t *CreateEntityTool) DrawLabel(mouse rl.Vector2) {
 	if !t.dragging {
 		return
 	}
@@ -157,7 +157,7 @@ func (t *CreateTool) DrawLabel(mouse rl.Vector2) {
 	rl.DrawText(txt, int32(r.X)+8, int32(r.Y)+5, 16, col)
 }
 
-func (t *CreateTool) CreateEntities() {
+func (t *CreateEntityTool) CreateEntities() {
 
 	x0, y0, x1, y1 := t.Cells()
 

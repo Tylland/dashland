@@ -70,7 +70,7 @@ func main() {
 		fd.Open(lastDir, "stage.txt")
 		fd.OnSelected = func(path string) {
 			if fd.Mode == gui.FileDialogModeFile {
-				ws.OpenStage(path)
+				docName = ws.OpenStage(path)
 			}
 		}
 	}))
@@ -117,7 +117,7 @@ func main() {
 
 	propBtn.GapAfter = gui.TbSepExtra
 
-	entityBtn := toolbar.Add(gui.NewButton("Entity", "Choose which entity gets placed on the canvas", func() {
+	entityBtn := toolbar.Add(gui.NewButton("Create   ", "Choose which entity gets placed on the canvas", func() {
 		ed.Open(ws.entities, ws.selectedEntity, palette[colorIdx])
 	}))
 
@@ -126,34 +126,16 @@ func main() {
 		ws.entities[ws.selectedEntity].Draw(thumb, palette[colorIdx])
 	}
 
-	toggleRect := func() {
-		toolbar.ActivateTool(tool.NewFillRectTool(ws.stage))
-	}
-
-	toolbar.Add(gui.NewButton("Create", "Grid tool: drag a rectangle to fill it with the entity (R)", toggleRect))
-
-	toolbar.Add(gui.NewButton("Inspect", "Click on entity to inspect properties", func() {
-		toolbar.ActivateTool(tool.NewInspectTool())
-	}))
-
 	toolbar.Add(gui.NewButton("Edit", "Click on entity to edit properties", func() {
 		toolbar.ActivateTool(tool.NewDefaultTool())
 	}))
 
-	toolbar.Add(gui.NewButton("Rename", "Change the document name", func() {
-		dlg.Open(gui.DlgInput, gui.ActRename, "Rename document", "Enter a new name:", docName)
+	inspectBtn := toolbar.Add(gui.NewButton("Inspect", "Click on entity to inspect properties", func() {
+		toolbar.ActivateTool(tool.NewInspectTool())
 	}))
-	colorBtn := toolbar.Add(gui.NewButton("Color", "Cycle the dot color", func() {
-		colorIdx = (colorIdx + 1) % len(palette)
-	}))
-	colorBtn.GapAfter = gui.TbSepExtra
-	colorBtn.Decorate = func(b *gui.Button) { // color swatch on the button
-		sw := rl.NewRectangle(b.Bounds.X+b.Bounds.Width-22, b.Bounds.Y+7, 16, 16)
-		rl.DrawRectangleRounded(sw, 0.3, 4, palette[colorIdx])
-	}
-	toolbar.Add(gui.NewButton("About", "About this demo", func() {
-		dlg.Open(gui.DlgMessage, gui.ActAbout, "About", "raylib-go toolbar + dialogs demo.", "")
-	}))
+
+	inspectBtn.GapAfter = gui.TbSepExtra
+
 	toolbar.Add(gui.NewButton("Flip", "Switch horizontal / vertical (or double-click the grip)", toolbar.Flip))
 
 	ws.view = gui.NewView()
@@ -308,6 +290,7 @@ func main() {
 		// entity selector (modal, drawn on top)
 		if idx, res := ed.UpdateDraw(); res == gui.ResOK && idx >= 0 {
 			ws.selectedEntity = idx
+			toolbar.ActivateTool(tool.NewCreateEntityTool(ws.Stage()))
 		}
 
 		rl.EndDrawing()
@@ -398,9 +381,10 @@ func (ws *StageMakerWorkspace) SetSelectedTarget(target *tool.Target) {
 	ws.selectedTarget = target
 }
 
-func (ws *StageMakerWorkspace) OpenStage(path string) {
-	docName := filepath.Base(path)
-	stagePath := strings.TrimSuffix(path, docName)
+func (ws *StageMakerWorkspace) OpenStage(path string) string {
+	fileName := filepath.Base(path)
+	stagePath := strings.TrimSuffix(path, fileName)
+	docName := filepath.Base(stagePath)
 
 	ws.world.Clear()
 
@@ -416,6 +400,8 @@ func (ws *StageMakerWorkspace) OpenStage(path string) {
 	ws.selectedTarget = nil
 	ws.world.AddSystem(systems.NewBlockUpdateSystem(ws.stage))
 	ws.world.AddSystem(renderer.NewEditorRenderer(ws, NewViewCamera(ws.view)))
+
+	return docName
 }
 
 type ViewCamera struct {

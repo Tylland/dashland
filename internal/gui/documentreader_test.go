@@ -11,7 +11,7 @@ func TestDocumentReaderReadsSectionsAndValues(t *testing.T) {
 			Label: "header",
 			Values: []*Value{
 				{Name: "ID", Text: "entity-1"},
-				{Name: "Type", Kind: KindEnum, Text: "3", Edited: true},
+				{Name: "Type", Kind: KindEnum, Text: "3", Default: true},
 				{Name: "Position", Kind: KindInt, Text: "42"},
 			},
 		},
@@ -19,7 +19,7 @@ func TestDocumentReaderReadsSectionsAndValues(t *testing.T) {
 			Label: "properties",
 			Values: []*Value{
 				{Name: "Enabled", Kind: KindBool, Text: "true"},
-				{Name: "Layer", Kind: KindEnum, Text: "5", Display: "Ground", Edited: true},
+				{Name: "Layer", Kind: KindEnum, Text: "5", Display: "Ground", Default: true},
 				{Name: "Speed", Kind: KindFloat, Text: "2.5", Hex: "40200000"},
 			},
 		},

@@ -21,7 +21,7 @@ const (
 
 type Value struct {
 	Kind    ValueKind
-	Edited  bool
+	Default bool // true when the value is default and should not update the entity when reading
 	Name    string
 	Text    string // text, "true"/"false", or the decimal part of a number; enums use decimal integers
 	Display string // optional user-facing label, used by enums

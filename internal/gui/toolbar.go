@@ -10,7 +10,7 @@ const (
 	GripSize   = 18 // thickness of the drag handle
 	TbPad      = 8
 	TbGap      = 6
-	TbBtnW     = 96
+	TbBtnW     = 128
 	TbBtnH     = 30
 	TbSepExtra = 10 // handy value for Button.GapAfter (group separator)
 	SnapDist   = 16 // magnetic distance to screen edges

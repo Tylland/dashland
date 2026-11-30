@@ -73,9 +73,9 @@ func (r *DocumentReader) ReadBool() (bool, bool, error) {
 	}
 	result, err := strconv.ParseBool(value.Text)
 	if err != nil {
-		return false, value.Edited, fmt.Errorf("parse bool %q for %q: %w", value.Text, value.Name, err)
+		return false, value.Default, fmt.Errorf("parse bool %q for %q: %w", value.Text, value.Name, err)
 	}
-	return result, value.Edited, nil
+	return result, value.Default, nil
 }
 
 func (r *DocumentReader) ReadEnum() (uint32, bool, error) {
@@ -85,9 +85,9 @@ func (r *DocumentReader) ReadEnum() (uint32, bool, error) {
 	}
 	result, err := strconv.ParseUint(value.Text, 10, 32)
 	if err != nil {
-		return 0, value.Edited, fmt.Errorf("parse enum %q for %q: %w", value.Text, value.Name, err)
+		return 0, value.Default, fmt.Errorf("parse enum %q for %q: %w", value.Text, value.Name, err)
 	}
-	return uint32(result), value.Edited, nil
+	return uint32(result), value.Default, nil
 }
 
 func (r *DocumentReader) ReadFloat() (float32, bool, error) {
@@ -98,19 +98,19 @@ func (r *DocumentReader) ReadFloat() (float32, bool, error) {
 	if value.Hex != "" {
 		bits, err := strconv.ParseUint(value.Hex, 16, 32)
 		if err != nil {
-			return 0, value.Edited, fmt.Errorf("parse float bits %q for %q: %w", value.Hex, value.Name, err)
+			return 0, value.Default, fmt.Errorf("parse float bits %q for %q: %w", value.Hex, value.Name, err)
 		}
 		result := math.Float32frombits(uint32(bits))
 		if math.IsNaN(float64(result)) || math.IsInf(float64(result), 0) {
-			return 0, value.Edited, fmt.Errorf("invalid non-finite float for %q", value.Name)
+			return 0, value.Default, fmt.Errorf("invalid non-finite float for %q", value.Name)
 		}
-		return result, value.Edited, nil
+		return result, value.Default, nil
 	}
 	result, err := strconv.ParseFloat(value.Text, 32)
 	if err != nil {
-		return 0, value.Edited, fmt.Errorf("parse float %q for %q: %w", value.Text, value.Name, err)
+		return 0, value.Default, fmt.Errorf("parse float %q for %q: %w", value.Text, value.Name, err)
 	}
-	return float32(result), value.Edited, nil
+	return float32(result), value.Default, nil
 }
 
 func (r *DocumentReader) ReadInt() (int, bool, error) {
@@ -120,9 +120,9 @@ func (r *DocumentReader) ReadInt() (int, bool, error) {
 	}
 	result, err := strconv.ParseInt(value.Text, 10, 32)
 	if err != nil {
-		return 0, value.Edited, fmt.Errorf("parse int %q for %q: %w", value.Text, value.Name, err)
+		return 0, value.Default, fmt.Errorf("parse int %q for %q: %w", value.Text, value.Name, err)
 	}
-	return int(result), value.Edited, nil
+	return int(result), value.Default, nil
 }
 
 func (r *DocumentReader) ReadString() (string, bool, error) {
@@ -130,5 +130,5 @@ func (r *DocumentReader) ReadString() (string, bool, error) {
 	if err != nil {
 		return "", false, err
 	}
-	return value.Text, value.Edited, nil
+	return value.Text, value.Default, nil
 }

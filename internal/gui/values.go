@@ -32,7 +32,7 @@ type fieldRef struct {
 // ValuesDialog is a modal editor for a Document loaded from a file.
 //   - click a field to edit it; Tab / Shift+Tab / Enter move between fields
 //   - numbers have a decimal and a hex field that stay in sync
-//   - editing a value marks it with '*' (not default)
+//   - non-default values are marked with '*'
 //   - Save writes the file, Esc / Cancel discards the changes
 type ValuesDialog struct {
 	Window
@@ -94,7 +94,7 @@ func (d *ValuesDialog) buildRows() {
 			case KindText:
 				row.field1 = &TextField{MaxLen: 60, Allow: printable, OnChange: func(t string) bool {
 					if nt := strings.TrimSpace(t); nt != v.Text {
-						v.Text, v.Edited = nt, true
+						v.Text, v.Default = nt, false
 					}
 					return true
 				}}
@@ -102,14 +102,14 @@ func (d *ValuesDialog) buildRows() {
 				row.field1 = &TextField{MaxLen: 24, Allow: decimal, OnChange: func(t string) bool {
 					ok, changed := v.SetDecimal(t)
 					if changed {
-						v.Edited = true
+						v.Default = false
 					}
 					return ok
 				}}
 				row.field2 = &TextField{MaxLen: 8, Allow: hexDigit, OnChange: func(t string) bool {
 					ok, changed := v.SetHex(t)
 					if changed {
-						v.Edited = true
+						v.Default = false
 					}
 					return ok
 				}}
@@ -123,7 +123,7 @@ func (d *ValuesDialog) buildRows() {
 					}
 					text := strconv.FormatUint(n, 10)
 					if text != v.Text {
-						v.Text, v.Display, v.Edited = text, "", true
+						v.Text, v.Display, v.Default = text, "", false
 					}
 					return true
 				}}
@@ -235,7 +235,7 @@ func (d *ValuesDialog) drawRow(r *valueRow, list rl.Rectangle, y float32, can bo
 	}
 
 	v := r.val
-	if v.Edited { // '*' = edited (not default)
+	if !v.Default { // '*' = not default
 		rl.DrawText("*", int32(x)+14, int32(y)+8, 22, ColAccent)
 	}
 	name := FitText(v.Name, 104, 16)
@@ -263,7 +263,7 @@ func (d *ValuesDialog) drawRow(r *valueRow, list rl.Rectangle, y float32, can bo
 			} else {
 				v.Text = "true"
 			}
-			v.Edited = true
+			v.Default = false
 			clicked = true
 		}
 	case KindText:
