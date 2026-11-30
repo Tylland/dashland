@@ -328,6 +328,10 @@ func createEnemyItem(entityType ecs.EntityType) *gui.EntityItem {
 	return gui.NewEntityItem(entityType, assets.LoadTexture("enemies"), entitySource(entityType))
 }
 
+func createPlayerItem() *gui.EntityItem {
+	return gui.NewEntityItem(types.EntityPlayer, assets.LoadTexture("player"), entitySource(types.EntityPlayer))
+}
+
 func CreateEntityItems() []*gui.EntityItem {
 	return []*gui.EntityItem{
 		createBlockItem(types.EntityBedrock),
@@ -340,6 +344,7 @@ func CreateEntityItems() []*gui.EntityItem {
 		createEntityItem(types.EntityExitDoor),
 		createEnemyItem(types.EntityFirefly),
 		createEnemyItem(types.EntityButterfly),
+		createPlayerItem(),
 	}
 }
 

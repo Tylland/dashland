@@ -14,6 +14,7 @@ const (
 	GravityRollOff
 	Destructable
 	IsMagicWall
+	CanCollect
 )
 
 func (c Characteristics) String() string {
@@ -42,6 +43,9 @@ func (c Characteristics) String() string {
 	}
 	if c&IsMagicWall == IsMagicWall {
 		str = append(str, "IsMagicWall")
+	}
+	if c&CanCollect == CanCollect {
+		str = append(str, "CanCollect")
 	}
 
 	if len(str) > 0 {

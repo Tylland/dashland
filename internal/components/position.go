@@ -32,28 +32,6 @@ func NewPositionComponentZero() *Position {
 	}
 }
 
-// func (p *PositionComponent) SetTarget(offset common.BlockVector) {
-// 	p.TargetBlockPosition = p.CurrentBlockPosition.Add(offset)
-// 	fmt.Printf("SetTarget to %v\n", p.TargetBlockPosition)
-// }
-
-// // check if has target position
-// func (p *PositionComponent) HasTarget() bool {
-// 	return !p.TargetBlockPosition.IsSame(p.CurrentBlockPosition)
-// }
-
-// // Cancel target position
-// func (p *PositionComponent) CancelTarget() {
-// 	p.TargetBlockPosition = p.CurrentBlockPosition
-// 	fmt.Printf("CancelTarget to %v\n", p.TargetBlockPosition)
-// }
-
-// // Commit the target block position to the current block position
-// func (p *PositionComponent) UseTarget() {
-// 	p.PreviousBlockPosition = p.CurrentBlockPosition
-// 	p.CurrentBlockPosition = p.TargetBlockPosition
-// }
-
 // Update BlockPosition and saves
 func (c *Position) GetBlockTarget(velocity *Velocity) common.BlockPosition {
 	return c.CurrentBlockPosition.Add(velocity.BlockVector)

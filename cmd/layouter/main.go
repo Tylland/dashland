@@ -24,14 +24,14 @@ func main() {
 	wd, _ := os.Getwd()
 	fmt.Printf("working directory: %q", wd)
 
-	fmt.Printf("layout file: %q", *layoutFileName)
+	fmt.Printf("layout file: %q\n", *layoutFileName)
 
 	rl.SetConfigFlags(rl.FlagWindowHidden)
 	rl.InitWindow(640, 450, "Release")
 	defer rl.CloseWindow()
 
 	if *layoutFileName != "" {
-		fmt.Printf("Reading layout file from: %q", *layoutFileName)
+		fmt.Printf("Reading layout file from: %q\n", *layoutFileName)
 		layoutFile := game.Must(os.Open(*layoutFileName))
 
 		name := strings.TrimSuffix(filepath.Base(*layoutFileName), ".txt")

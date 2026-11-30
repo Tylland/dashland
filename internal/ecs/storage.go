@@ -46,6 +46,7 @@ type Transferer interface {
 	ReaderFrom
 }
 
+//Deprecated: asdsd
 func WithNonDefaultValue[T any](fetch func() (T, bool, error), update func(T)) error {
 	val, def, err := fetch()
 

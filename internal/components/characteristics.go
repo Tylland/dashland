@@ -1,6 +1,8 @@
 package components
 
 import (
+	"fmt"
+
 	"github.com/tylland/dashland/internal/common"
 	"github.com/tylland/dashland/internal/ecs"
 	"github.com/tylland/dashland/internal/game/types"
@@ -28,15 +30,20 @@ func (c *Characteristic) Add(characteristic common.Characteristics) {
 
 func (c *Characteristic) Remove(characteristic common.Characteristics) {
 	c.characteristics = c.characteristics &^ characteristic
+	fmt.Printf("--> %s removed\n", characteristic.String())
 }
 
-func (c *Characteristic) Value() common.Characteristics {
-	return c.characteristics
+func (c *Characteristic) String() string {
+	return c.characteristics.String()
 }
 
-func (c *Characteristic) Set(value common.Characteristics) {
-	c.characteristics = value
-}
+// func (c *Characteristic) Value() common.Characteristics {
+// 	return c.characteristics
+// }
+
+// func (c *Characteristic) Set(value common.Characteristics) {
+// 	c.characteristics = value
+// }
 
 func (c *Characteristic) WriteTo(w ecs.Writer) error {
 	w.StartSection(Section(types.ComponentTypeCharacteristics))
@@ -48,10 +55,8 @@ func (c *Characteristic) WriteTo(w ecs.Writer) error {
 func (c *Characteristic) ReadFrom(r ecs.Reader) error {
 	r.ConsumeSection(types.ComponentTypeCharacteristics.Name)
 
-	if enum, changed, err := r.ReadEnum(); err == nil {
-		if changed {
-			c.characteristics = common.Characteristics(enum)
-		}
+	if val, def, err := r.ReadEnum(); err == nil && !def {
+		c.characteristics = common.Characteristics(val)
 	}
 
 	return nil

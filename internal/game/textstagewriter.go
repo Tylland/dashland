@@ -1,6 +1,7 @@
 package game
 
 import (
+	"os"
 	"time"
 )
 
@@ -15,6 +16,14 @@ func NewTextStageWriter(path string) *TextStageWriter {
 func (w *TextStageWriter) Write(stage *Stage) (*StageFileResult, error) {
 	start := time.Now()
 	count := NewEntityCounters()
+
+	if _, err := os.Stat(w.path); os.IsExist(err) {
+		os.Remove(w.path)
+	}
+
+	if _, err := os.Stat(w.path); os.IsNotExist(err) {
+		os.MkdirAll(w.path, 0x644)
+	}
 
 	writer, err := NewTextFileWriter(w.path + "/" + "stage.txt")
 

@@ -9,7 +9,7 @@ import (
 	"github.com/tylland/dashland/internal/ecs"
 )
 
-func NewVoidBlock(header *ecs.EntityHeader, size common.MapSize, bpos common.BlockPosition, pos rl.Vector2) (*ecs.Entity, error) {
+func NewVoidBlock(header *ecs.EntityHeader, size common.MapSize, bpos common.BlockPosition, pos rl.Vector2) *ecs.Entity {
 	sprite := common.NewSprite(assets.LoadTexture("void_soil"), size.BlockWidth, size.BlockHeight, float32(header.Type)*size.BlockWidth, 0, 0)
 
 	entity := ecs.NewEntity(header)
@@ -19,5 +19,5 @@ func NewVoidBlock(header *ecs.EntityHeader, size common.MapSize, bpos common.Blo
 	entity.AddComponent(components.NewCollider(collider.LayerNone, collider.LayerNone, collider.LayerNone))
 	entity.AddComponent(&components.BlockCorners{HasCorners: true})
 
-	return entity, nil
+	return entity
 }

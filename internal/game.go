@@ -4,12 +4,8 @@ import (
 	"fmt"
 	"log"
 	"os"
-	"path"
 	"path/filepath"
-	"strings"
 
-	rl "github.com/gen2brain/raylib-go/raylib"
-	"github.com/lafriks/go-tiled"
 	"github.com/tylland/dashland/internal/assets"
 	"github.com/tylland/dashland/internal/common"
 	"github.com/tylland/dashland/internal/components"
@@ -47,35 +43,23 @@ func (g *DashlandGame) Unload() {
 	assets.UnloadAll()
 }
 
-func (g *DashlandGame) mapPath() string {
-	return filepath.Join(assetsBase, "maps")
-}
+// func (g *DashlandGame) LoadTilesetTexture(tiledMap *tiled.Map, name string) (*rl.Texture2D, error) {
+// 	for _, tileset := range tiledMap.Tilesets {
+// 		if tileset.Name == name {
+// 			path := path.Join("maps", tileset.Image.Source)
+// 			name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+// 			return assets.LoadTexture(name), nil
+// 		}
+// 	}
 
-func (g *DashlandGame) mapFile(name string) string {
-	return filepath.Join(g.mapPath(), name+".tmx")
-}
+// 	return nil, fmt.Errorf("Layer %s not found!", name)
+// }
 
-func (g *DashlandGame) LoadTilesetTexture(tiledMap *tiled.Map, name string) (*rl.Texture2D, error) {
-	for _, tileset := range tiledMap.Tilesets {
-		if tileset.Name == name {
-			path := path.Join("maps", tileset.Image.Source)
-			name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-			return assets.LoadTexture(name), nil
-		}
-	}
+func (g *DashlandGame) setupStage(stage *game.Stage) {
+	player := g.world.GetEntity("player")
+	pos, _ := player.Component[components.Position]()
 
-	return nil, fmt.Errorf("Layer %s not found!", name)
-}
-
-func (g *DashlandGame) setupStage(stage *game.Stage, position common.BlockPosition) {
-	playerTexture := assets.LoadTexture("player")
-
-	player := game.NewPlayerEntity(g.world, stage, position, playerTexture)
-	g.world.AddEntityNamed("player", player)
-
-	playerPosition, _ := player.Component[components.Position]()
-
-	g.camera = game.NewSmoothFollowCamera(&g.Screen, playerPosition)
+	g.camera = game.NewSmoothFollowCamera(&g.Screen, pos)
 
 	g.world.AddSystems(
 		systems.NewPauseSystem(),
@@ -146,11 +130,7 @@ func (g *DashlandGame) LoadStage(name string, position common.BlockPosition) err
 
 	// writer.Write(stage)
 
-	if position.IsZero() {
-		position = stage.EnterPosition
-	}
-
-	g.setupStage(stage, position)
+	g.setupStage(stage)
 
 	return nil
 }

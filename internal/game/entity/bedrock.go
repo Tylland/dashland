@@ -9,7 +9,7 @@ import (
 	"github.com/tylland/dashland/internal/ecs"
 )
 
-func NewBedrockBlock(header *ecs.EntityHeader, size common.MapSize, bpos common.BlockPosition, pos rl.Vector2) (*ecs.Entity, error) {
+func NewBedrockBlock(header *ecs.EntityHeader, size common.MapSize, bpos common.BlockPosition, pos rl.Vector2) *ecs.Entity {
 	sprite := common.NewSprite(assets.LoadTexture("blocks"), size.BlockWidth, size.BlockHeight, float32(header.Type)*size.BlockWidth, 0, 0)
 
 	entity := ecs.NewEntity(header)
@@ -19,5 +19,5 @@ func NewBedrockBlock(header *ecs.EntityHeader, size common.MapSize, bpos common.
 	entity.AddComponent(components.NewCollider(collider.LayerBedrock, collider.LayerAll, collider.LayerNone))
 	entity.AddComponent(&components.BlockCorners{HasCorners: false})
 
-	return entity, nil
+	return entity
 }

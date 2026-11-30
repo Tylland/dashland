@@ -104,10 +104,11 @@ func (s *BlockCollisionSystem) checkEntityCollisions(world *ecs.World, actor *ec
 					}
 				}
 
-				if _, ok := target.Component[components.Collectable](); ok {
-					world.AddEvent("collect", game.NewCollectEvent(actor, target))
-					return
-
+				if character.Has(common.CanCollect) {
+					if _, ok := target.Component[components.Collectable](); ok {
+						world.AddEvent("collect", game.NewCollectEvent(actor, target))
+						return
+					}
 				}
 
 				world.AddEvent("entitycollision", game.NewEntityCollisionEvent(actor, target))

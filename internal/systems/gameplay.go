@@ -192,21 +192,22 @@ func (s *GameplaySystem) handleCollision(world *ecs.World, collision *game.Entit
 
 func (s *GameplaySystem) handleExitOpen(world *ecs.World) {
 
-	if exit, ok := s.stage.GetEntityAtPosition(s.stage.ExitPosition); ok {
-		exit.RemoveComponent[components.Collider]()
-		exit.AddComponent(components.NewCollider(collider.LayerTrigger, collider.LayerNone, collider.LayerPlayer))
+	for _, entity := range world.Entities() {
+		if door, ok := entity.Component[components.Door](); ok {
+			entity.RemoveComponent[components.Collider]()
+			entity.AddComponent(components.NewCollider(collider.LayerTrigger, collider.LayerNone, collider.LayerPlayer))
 
-		if sprite, ok := exit.Component[components.Sprite](); ok {
-			sprite.UpdateFrame(uint(components.DoorClosed))
-		}
+			if sprite, ok := entity.Component[components.Sprite](); ok {
+				sprite.UpdateFrame(uint(components.DoorClosed))
+			}
 
-		if door, ok := exit.Component[components.Door](); ok {
 			door.State = components.DoorClosed
 		}
 	}
 
 	game.NewFlash(world)
 	s.sound.PlayFx("stage_exit_opened")
+
 }
 
 func (s *GameplaySystem) handleDamage(world *ecs.World, damage *game.DamageEvent) {

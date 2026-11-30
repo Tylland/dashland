@@ -82,41 +82,50 @@ func NewEntityHeader(entityType ecs.EntityType) *ecs.EntityHeader {
 }
 
 func NewEntity(header *ecs.EntityHeader, world *ecs.World, stage *Stage, bpos common.BlockPosition) (*ecs.Entity, error) {
-	ent, err := newEntity(header, stage.MapSize, bpos, stage.GetPosition(bpos))
+	ent, name, err := newEntity(header, stage.MapSize, bpos, stage.GetPosition(bpos))
 
 	if err == nil {
-		world.AddEntity(ent)
+		if name == nil {
+			world.AddEntity(ent)
+		} else {
+			world.AddEntityNamed(*name, ent)
+			character, _ := ent.Component[components.Characteristic]()
+			fmt.Printf("Player character: %s", character.String())
+
+		}
 	}
 
 	return ent, err
 }
 
-func newEntity(header *ecs.EntityHeader, size common.MapSize, bpos common.BlockPosition, pos rl.Vector2) (*ecs.Entity, error) {
+func newEntity(header *ecs.EntityHeader, size common.MapSize, bpos common.BlockPosition, pos rl.Vector2) (*ecs.Entity, *string, error) {
 	switch header.Type {
 	case types.EntityVoid:
-		return entity.NewVoidBlock(header, size, bpos, pos)
+		return entity.NewVoidBlock(header, size, bpos, pos), nil, nil
 	case types.EntitySoil:
-		return entity.NewSoilBlock(header, size, bpos, pos)
+		return entity.NewSoilBlock(header, size, bpos, pos), nil, nil
 	case types.EntityWall:
-		return entity.NewWallBlock(header, size, bpos, pos)
+		return entity.NewWallBlock(header, size, bpos, pos), nil, nil
 	case types.EntityBedrock:
-		return entity.NewBedrockBlock(header, size, bpos, pos)
+		return entity.NewBedrockBlock(header, size, bpos, pos), nil, nil
 	case types.EntityDiamond:
-		return entity.NewDiamond(header, size, bpos, pos), nil
+		return entity.NewDiamond(header, size, bpos, pos), nil, nil
 	case types.EntityBoulder:
-		return entity.NewBoulder(header, size, bpos, pos), nil
+		return entity.NewBoulder(header, size, bpos, pos), nil, nil
 	case types.EntityExplosion:
-		return entity.NewExplosion(header, size, bpos, pos), nil
+		return entity.NewExplosion(header, size, bpos, pos), nil, nil
 	case types.EntityMagicWall:
-		return entity.NewMagicWall(header, size, bpos, pos), nil
+		return entity.NewMagicWall(header, size, bpos, pos), nil, nil
 	case types.EntityExitDoor:
-		return entity.NewExitDoor(header, size, bpos, pos, "", bpos), nil
+		return entity.NewExitDoor(header, size, bpos, pos, "", bpos), nil, nil
 	case types.EntityFirefly:
-		return entity.NewFirefly(header, size, bpos, pos), nil
+		return entity.NewFirefly(header, size, bpos, pos), nil, nil
 	case types.EntityButterfly:
-		return entity.NewButterfly(header, size, bpos, pos), nil
+		return entity.NewButterfly(header, size, bpos, pos), nil, nil
+	case types.EntityPlayer:
+		return entity.NewPlayer(header, size, bpos, pos), new("player"), nil
 	default:
-		return nil, fmt.Errorf("%q (%d) is unknown EntityType", types.EntityTypeName(header.Type), int(header.Type))
+		return nil, nil, fmt.Errorf("%q (%d) is unknown EntityType", types.EntityTypeName(header.Type), int(header.Type))
 	}
 }
 
