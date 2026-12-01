@@ -6,6 +6,14 @@ type EntityCategory uint32
 type EntityType uint32
 type EntityID string
 
+type IDSupplier interface {
+	NewID(et EntityType) EntityID
+}
+
+type HeaderSupplier interface {
+	NewHeader(et EntityType) *EntityHeader
+}
+
 type EntityHeader struct {
 	ID       EntityID
 	Type     EntityType

@@ -1,6 +1,7 @@
 package game
 
 import (
+	"fmt"
 	"os"
 	"time"
 )
@@ -15,14 +16,16 @@ func NewTextStageWriter(path string) *TextStageWriter {
 
 func (w *TextStageWriter) Write(stage *Stage) (*StageFileResult, error) {
 	start := time.Now()
-	count := NewEntityCounters()
+	count := NewEntityCounter()
 
-	if _, err := os.Stat(w.path); os.IsExist(err) {
-		os.Remove(w.path)
+	if _, err := os.Stat(w.path); err == nil {
+		if err := os.RemoveAll(w.path); err != nil {
+			return nil, fmt.Errorf("removing directory %q: %w", w.path, err)
+		}
 	}
 
-	if _, err := os.Stat(w.path); os.IsNotExist(err) {
-		os.MkdirAll(w.path, 0x644)
+	if err := os.MkdirAll(w.path, 0x644); err != nil {
+		return nil, fmt.Errorf("making directory %q: %w", w.path, err)
 	}
 
 	writer, err := NewTextFileWriter(w.path + "/" + "stage.txt")

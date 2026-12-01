@@ -205,7 +205,7 @@ func (s *GameplaySystem) handleExitOpen(world *ecs.World) {
 		}
 	}
 
-	game.NewFlash(world)
+	game.NewFlash(world, s.stage)
 	s.sound.PlayFx("stage_exit_opened")
 
 }

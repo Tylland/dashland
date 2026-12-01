@@ -22,7 +22,7 @@ func NewTextStageReader(path string, world *ecs.World) *TextStageReader {
 
 func (r *TextStageReader) Read() (*Stage, *StageFileResult, error) {
 	start := time.Now()
-	count := NewEntityCounters()
+	count := NewEntityCounter()
 
 	stage := NewStage("", common.NewMapSize(30, 20, 32, 32))
 
@@ -32,7 +32,9 @@ func (r *TextStageReader) Read() (*Stage, *StageFileResult, error) {
 		return nil, nil, err
 	}
 
-	stage.ReadFrom(reader)
+	if err := stage.ReadFrom(reader); err != nil {
+		return nil, nil, fmt.Errorf("reading stage from %q: %w", r.path, err)
+	}
 
 	//reader.Close()
 
@@ -51,15 +53,9 @@ func (r *TextStageReader) Read() (*Stage, *StageFileResult, error) {
 			return nil, nil, err
 		}
 
-		pos, err := reader.Position()
+		header, err := reader.Peek[ecs.EntityHeader]()
+
 		if err != nil {
-			return nil, nil, err
-		}
-
-		header := &ecs.EntityHeader{}
-		header.ReadFrom(reader)
-
-		if err := reader.MoveTo(pos); err != nil {
 			return nil, nil, err
 		}
 
@@ -80,6 +76,7 @@ func (r *TextStageReader) Read() (*Stage, *StageFileResult, error) {
 			}
 		}
 
+		stage.counter.Observe(header.ID)
 		count.Type(header.Type)
 	}
 	res := NewStageFileResult()

@@ -11,76 +11,6 @@ import (
 	"github.com/tylland/dashland/internal/game/types"
 )
 
-type EntityCounters struct {
-	Counters map[string]int
-}
-
-func NewEntityCounters() *EntityCounters {
-	return &EntityCounters{Counters: make(map[string]int)}
-}
-
-func (ec *EntityCounters) Prefix(prefix string) int {
-	ec.Counters[prefix]++
-
-	return ec.Counters[prefix]
-}
-
-func (ec *EntityCounters) Type(entityType ecs.EntityType) int {
-	return ec.Prefix(types.EntityTypeName(entityType))
-}
-
-func (ec *EntityCounters) Reset() {
-	ec.Counters = make(map[string]int)
-}
-
-func (ec *EntityCounters) WriteTo(w ecs.Writer) error {
-	w.StartSection("counters", 1)
-
-	w.WriteInt("Count", len(ec.Counters), false)
-
-	for k, v := range ec.Counters {
-		w.WriteString("Key", k, false)
-		w.WriteInt("Value", v, false)
-	}
-
-	return nil
-}
-
-func (ec *EntityCounters) ReadFrom(r ecs.Reader) error {
-	r.ConsumeSection("counters")
-
-	ec.Reset()
-
-	count, _, err := r.ReadInt()
-
-	if err != nil {
-		return err
-	}
-
-	for i := 0; i < count; i++ {
-		key, _, _ := r.ReadString()
-		val, _, _ := r.ReadInt()
-		ec.Counters[key] = val
-	}
-
-	return nil
-}
-
-var EntityIdCounters *EntityCounters = NewEntityCounters()
-
-func NewEntityId(prefix string) ecs.EntityID {
-	count := EntityIdCounters.Prefix(prefix)
-
-	return ecs.EntityID(fmt.Sprintf("%s-%d", prefix, count))
-}
-
-func NewEntityHeader(entityType ecs.EntityType) *ecs.EntityHeader {
-	prefix := types.EntityTypeName(entityType)
-	count := EntityIdCounters.Prefix(prefix)
-
-	return ecs.NewEntityHeader(ecs.EntityID(fmt.Sprintf("%s-%d", prefix, count)), entityType, types.EntityCategory(entityType))
-}
-
 func NewEntity(header *ecs.EntityHeader, world *ecs.World, stage *Stage, bpos common.BlockPosition) (*ecs.Entity, error) {
 	ent, name, err := newEntity(header, stage.MapSize, bpos, stage.GetPosition(bpos))
 
@@ -130,12 +60,12 @@ func newEntity(header *ecs.EntityHeader, size common.MapSize, bpos common.BlockP
 }
 
 func NewEntityAndHeader(entityType ecs.EntityType, world *ecs.World, stage *Stage, blockPosition common.BlockPosition) (*ecs.Entity, error) {
-	header := NewEntityHeader(entityType)
+	header := stage.NewEntityHeader(entityType)
 	return NewEntity(header, world, stage, blockPosition)
 }
 
-func NewFlash(world *ecs.World) *ecs.Entity {
-	entity := ecs.NewEntity(NewEntityHeader(types.EntityFlash))
+func NewFlash(world *ecs.World, stage *Stage) *ecs.Entity {
+	entity := ecs.NewEntity(stage.NewEntityHeader(types.EntityFlash))
 
 	entity.AddComponent(components.NewFlash())
 	entity.AddComponent(components.NewLifetime(0.1))

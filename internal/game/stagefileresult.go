@@ -18,7 +18,7 @@ func (r *StageFileResult) AddMessage(format string, a ...any) {
 	fmt.Fprintf(r.buf, format, a...)
 }
 
-func (r *StageFileResult) AddCounters(cnts *EntityCounters) {
+func (r *StageFileResult) AddCounters(cnts *EntityCounter) {
 	tw := tabwriter.NewWriter(r.buf, 0, 0, 2, ' ', 0)
 
 	total := 1

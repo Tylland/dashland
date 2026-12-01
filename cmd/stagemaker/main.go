@@ -23,6 +23,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"path/filepath"
 	"strings"
@@ -40,7 +41,13 @@ import (
 	"github.com/tylland/dashland/internal/systems"
 )
 
+const stagesDir string = "assets\\stages"
+
+var stageName = flag.String("stage", "start", "name of stage to automaticly load")
+
 func main() {
+	flag.Parse()
+
 	rl.SetConfigFlags(rl.FlagWindowResizable) // enables the maximize button and edge resizing
 	rl.InitWindow(int32(gui.ScreenW), int32(gui.ScreenH), "Dashland - stage maker")
 	defer rl.CloseWindow()
@@ -51,10 +58,10 @@ func main() {
 		entities: CreateEntityItems(),
 	}
 
+	docName := "Untitled"
+
 	palette := []rl.Color{rl.SkyBlue, rl.Orange, rl.Lime, rl.Pink, rl.Gold, rl.Violet}
 	colorIdx := 0
-
-	docName := "Untitled"
 
 	var dlg gui.Dialog
 	var fd gui.FileDialog
@@ -140,6 +147,10 @@ func main() {
 
 	ws.view = gui.NewView()
 	ws.world.AddSystem(renderer.NewEditorRenderer(ws, &ViewCamera{view: ws.view}))
+
+	if stageName != nil {
+		docName = ws.OpenStage(filepath.Join(stagesDir, *stageName, "stage.txt"))
+	}
 
 	for !rl.WindowShouldClose() {
 		gui.Frame++

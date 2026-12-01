@@ -13,7 +13,7 @@ import (
 
 func TestReader(t *testing.T) {
 
-	ent := ecs.NewEntity(NewEntityHeader(types.EntityUnknown))
+	ent := ecs.NewEntity(ecs.NewEntityHeader("unknown-1", types.EntityUnknown, types.EntityCategory(types.EntityUnknown)))
 	ent.AddComponent(components.NewPosition(common.NewBlockPosition(10, 10), rl.NewVector2(320.0, 329.0)))
 
 	reader := NewTextReader(strings.NewReader(saved))

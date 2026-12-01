@@ -8,6 +8,8 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"github.com/tylland/dashland/internal/ecs"
 )
 
 type TextReader struct {
@@ -45,6 +47,30 @@ func (r *TextReader) MoveTo(pos int64) error {
 	}
 
 	return nil
+}
+
+func (r *TextReader) Peek[T any, PT interface {
+	*T
+	ecs.ReaderFrom
+}]() (*T, error) {
+
+	pos, err := r.Position()
+	if err != nil {
+		return nil, err
+	}
+
+	t := new(T)
+	p := PT(t)
+
+	if err := p.ReadFrom(r); err != nil {
+		return nil, err
+	}
+
+	if err := r.MoveTo(pos); err != nil {
+		return nil, err
+	}
+
+	return t, nil
 }
 
 func (r *TextReader) ConsumeSection(expected string) int {

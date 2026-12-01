@@ -48,7 +48,7 @@ type Stage struct {
 	MagicWallActive    bool
 	MagicWallTimer     float32
 	MagicWallDuration  float32
-	counters           *EntityCounters
+	counter            *EntityCounter
 }
 
 func NewStage(name string, size common.MapSize) *Stage {
@@ -57,7 +57,7 @@ func NewStage(name string, size common.MapSize) *Stage {
 		BlockMap:          NewBlockMap(size),
 		EntityMap:         NewEntityMap(size),
 		MagicWallDuration: 20.0,
-		counters:          NewEntityCounters(),
+		counter:           NewEntityCounter(),
 	}
 }
 
@@ -179,6 +179,10 @@ func (s *Stage) CheckPositionOccupied(position common.BlockPosition) bool {
 	return s.GetEntity(position) != nil
 }
 
+func (s *Stage) NewEntityHeader(entityType ecs.EntityType) *ecs.EntityHeader {
+	return ecs.NewEntityHeader(s.counter.NewID(entityType), entityType, types.EntityCategory(entityType))
+}
+
 func (s *Stage) WriteTo(w ecs.Writer) error {
 	w.StartSection("stage", StageVersion)
 	w.WriteString("Name", s.Name, false)
@@ -212,7 +216,7 @@ func (s *Stage) WriteTo(w ecs.Writer) error {
 	w.WriteFloat("Diration", s.MagicWallDuration, false)
 	w.WriteFloat("Timer", s.MagicWallTimer, false)
 
-	s.counters.WriteTo(w)
+	s.counter.WriteTo(w)
 
 	return nil
 }
@@ -324,7 +328,5 @@ func (s *Stage) ReadFrom(r ecs.Reader) error {
 		s.MagicWallTimer = magicWallTimer
 	}
 
-	s.counters.ReadFrom(r)
-
-	return nil
+	return s.counter.ReadFrom(r)
 }

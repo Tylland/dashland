@@ -20,6 +20,7 @@ const (
 
 var cpuprofile = flag.String("cpuprofile", "", "write cpu profile to `file`")
 var memprofile = flag.String("memprofile", "", "write memory profile to `file`")
+var stageName = flag.String("stage", "start", "name of stage to automaticly load")
 
 func main() {
 	flag.Parse()
@@ -45,7 +46,7 @@ func main() {
 	game := internal.NewGame(screenWidth, screenHeight, stageSource)
 	defer game.Unload()
 
-	err := game.LoadStage("start", common.NewBlockPosition(0, 0))
+	err := game.LoadStage(*stageName, common.NewBlockPosition(0, 0))
 
 	if err != nil {
 		panic(err)

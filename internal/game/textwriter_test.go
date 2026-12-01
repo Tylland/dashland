@@ -41,9 +41,7 @@ func commonPrefix(expected, actual string) string {
 }
 
 func TestWriter(t *testing.T) {
-	EntityIdCounters.Reset()
-
-	ent := ecs.NewEntity(NewEntityHeader(types.EntityExitDoor))
+	ent := ecs.NewEntity(ecs.NewEntityHeader("exitdoor-1", types.EntityExitDoor, types.EntityCategory(types.EntityExitDoor)))
 	ent.AddComponent(components.NewPosition(common.NewBlockPosition(10, 10), rl.NewVector2(320.0, 329.0)))
 
 	var buf bytes.Buffer
@@ -61,8 +59,7 @@ func TestWriter(t *testing.T) {
 }
 
 func TestRoundtrip(t *testing.T) {
-	EntityIdCounters.Reset()
-	ent := ecs.NewEntity(NewEntityHeader(types.EntityExitDoor))
+	ent := ecs.NewEntity(ecs.NewEntityHeader("exitdoor-1", types.EntityExitDoor, types.EntityCategory(types.EntityExitDoor)))
 	ent.AddComponent(components.NewPosition(common.NewBlockPosition(10, 10), rl.NewVector2(320.0, 329.0)))
 
 	var buf bytes.Buffer

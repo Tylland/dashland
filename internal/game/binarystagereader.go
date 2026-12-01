@@ -21,7 +21,7 @@ func NewBinaryStageReader(fileName string, world *ecs.World) *BinaryStageReader 
 
 func (r *BinaryStageReader) Read() (*Stage, *StageFileResult, error) {
 	start := time.Now()
-	count := NewEntityCounters()
+	count := NewEntityCounter()
 
 	stage := NewStage("", common.NewMapSize(30, 20, 32, 32))
 
@@ -31,7 +31,9 @@ func (r *BinaryStageReader) Read() (*Stage, *StageFileResult, error) {
 		return nil, nil, err
 	}
 
-	stage.ReadFrom(reader)
+	if err := stage.ReadFrom(reader); err != nil {
+		return nil, nil, fmt.Errorf("reading stage %q from %q: %w", stage.Name, r.fileName, err)
+	}
 
 	for i := 0; i < stage.SavedEntities; i++ {
 		blockPosition := common.NewBlockPosition(0, 0)
@@ -60,6 +62,7 @@ func (r *BinaryStageReader) Read() (*Stage, *StageFileResult, error) {
 			}
 		}
 
+		stage.counter.Observe(header.ID)
 		count.Type(header.Type)
 	}
 

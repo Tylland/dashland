@@ -15,7 +15,7 @@ func NewBinaryStageWriter(fileName string) *BinaryStageWriter {
 
 func (w *BinaryStageWriter) Write(stage *Stage) (*StageFileResult, error) {
 	start := time.Now()
-	count := NewEntityCounters()
+	count := NewEntityCounter()
 
 	writer, err := NewBinaryFileWriter(w.fileName)
 

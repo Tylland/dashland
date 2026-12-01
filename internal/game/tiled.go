@@ -16,7 +16,7 @@ func InitBlocks(world *ecs.World, s *Stage, tiles []*tiled.LayerTile) {
 
 	for index, tile := range tiles {
 		blockPosition := common.NewBlockPositionFromIndex(index, s.BlockMap.Width)
-		header := NewEntityHeader(ecs.EntityType(uint32(types.EntityCategoryBlock) + tile.ID))
+		header := s.NewEntityHeader(ecs.EntityType(uint32(types.EntityCategoryBlock) + tile.ID))
 		block, err := NewEntity(header, world, s, blockPosition)
 		if err != nil {
 			fmt.Printf("block at %s %d:%d: %s\n", s.Name, blockPosition.X, blockPosition.Y, err)
@@ -81,7 +81,7 @@ func InitObjectsEntities(world *ecs.World, s *Stage, category ecs.EntityCategory
 				panic(err.Error())
 			}
 
-			header := NewEntityHeader(types.EntityExitDoor)
+			header := s.NewEntityHeader(types.EntityExitDoor)
 			door := entity.NewExitDoor(header, s.MapSize, blockPos, s.GetPosition(blockPos), targetStage, targetPosition)
 			s.EntityMap.SetEntity(door, blockPos)
 			s.ExitPosition = blockPos

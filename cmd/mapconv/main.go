@@ -62,8 +62,6 @@ func convertMap(fileName string) {
 		stage.DiamondBonusPoints = tiledMap.Properties.GetInt("DiamondBonusPoints")
 		stage.SetTimeLimit(tiledMap.Properties.GetInt("TimeLimit"))
 
-		game.EntityIdCounters.Reset()
-
 		fmt.Printf("Reading blocks from layer %s \n", tiledMap.Layers[0].Name)
 		game.InitBlocks(world, stage, tiledMap.Layers[0].Tiles)
 
