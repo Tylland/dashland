@@ -137,6 +137,10 @@ func main() {
 		toolbar.ActivateTool(tool.NewDefaultTool())
 	}))
 
+	toolbar.Add(gui.NewButton("Delete", "Click on entity to delete", func() {
+		toolbar.ActivateTool(tool.NewDeleteTool())
+	}))
+
 	inspectBtn := toolbar.Add(gui.NewButton("Inspect", "Click on entity to inspect properties", func() {
 		toolbar.ActivateTool(tool.NewInspectTool())
 	}))
@@ -210,6 +214,10 @@ func main() {
 			if tracker, ok := toolbar.ActiveTool.(gui.WorldMouseUpTracker); ok {
 				if rl.IsMouseButtonReleased(rl.MouseButtonLeft) {
 					tracker.WorldMouseUp(world, rl.MouseButtonLeft)
+				}
+
+				if rl.IsMouseButtonReleased(rl.MouseButtonRight) {
+					tracker.WorldMouseUp(world, rl.MouseButtonRight)
 				}
 			}
 

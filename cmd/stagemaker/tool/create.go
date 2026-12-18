@@ -88,10 +88,32 @@ func (t *CreateEntityTool) WorldMouseMove(world rl.Vector2) {
 }
 
 func (t *CreateEntityTool) WorldMouseUp(world rl.Vector2, button rl.MouseButton) {
-	if t.dragging {
-		//		t.endX, t.endY = cellOf(world)
-		t.end, _ = t.stage.ClampedBlockPosition(world)
-		t.CreateEntities()
+
+	if button == rl.MouseButtonLeft {
+		if t.dragging {
+			//		t.endX, t.endY = cellOf(world)
+			t.end, _ = t.stage.ClampedBlockPosition(world)
+			t.CreateEntities()
+		}
+	}
+
+	if button == rl.MouseButtonRight {
+		bpos := t.ws.Stage().GetBlockPosition(world)
+
+		if block, ok := t.ws.Stage().GetBlockAtPosition(bpos); ok {
+			if block.Type == t.ws.SelectedEntity().Type {
+				t.ws.Stage().SetBlock(nil, bpos)
+				t.ws.World().RemoveEntity(block)
+			}
+		}
+
+		if entity, ok := t.ws.Stage().GetEntityAtPosition(bpos); ok {
+			if entity.Type == t.ws.SelectedEntity().Type {
+				t.ws.Stage().SetBlock(nil, bpos)
+				t.ws.World().RemoveEntity(entity)
+			}
+		}
+
 	}
 
 	t.Cancel()
