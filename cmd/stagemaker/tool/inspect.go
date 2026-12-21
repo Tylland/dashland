@@ -50,11 +50,16 @@ func (t *InspectTool) WorldMouseMove(world rl.Vector2) {
 	pos, inside := t.ws.Stage().ClampedBlockPosition(world)
 
 	var target *Target
-	if inside {
-		if _, ok := t.ws.Stage().GetBlockAtPosition(pos); ok {
-			target = &Target{Kind: TargetBlock, Position: pos}
-		} else if _, ok := t.ws.Stage().GetEntityAtPosition(pos); ok {
-			target = &Target{Kind: TargetEntity, Position: pos}
+	layer := t.ws.ActiveLayer()
+	if inside && t.ws.LayerVisible(layer) {
+		if layer == LayerBlocks {
+			if _, ok := t.ws.Stage().GetBlockAtPosition(pos); ok {
+				target = &Target{Kind: TargetBlock, Position: pos}
+			}
+		} else if layer == LayerEntities {
+			if _, ok := t.ws.Stage().GetEntityAtPosition(pos); ok {
+				target = &Target{Kind: TargetEntity, Position: pos}
+			}
 		}
 	}
 
@@ -70,7 +75,11 @@ func (t *InspectTool) WorldMouseMove(world rl.Vector2) {
 
 	var preview []string
 
-	if block, ok := t.ws.Stage().GetBlockAtPosition(pos); ok {
+	if layer == LayerBlocks {
+		block, ok := t.ws.Stage().GetBlockAtPosition(pos)
+		if !ok {
+			return
+		}
 		var buffer bytes.Buffer
 		writer := game.NewTextWriter(&buffer)
 
@@ -82,7 +91,11 @@ func (t *InspectTool) WorldMouseMove(world rl.Vector2) {
 		preview = append(preview, strings.Split(buffer.String(), "\n")...)
 	}
 
-	if entity, ok := t.ws.Stage().GetEntityAtPosition(pos); ok {
+	if layer == LayerEntities {
+		entity, ok := t.ws.Stage().GetEntityAtPosition(pos)
+		if !ok {
+			return
+		}
 		var buffer bytes.Buffer
 		writer := game.NewTextWriter(&buffer)
 

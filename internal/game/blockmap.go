@@ -92,6 +92,20 @@ func (bm *BlockMap) SetBlock(block *ecs.Entity, pos common.BlockPosition) *ecs.E
 	return existing
 }
 
+func (bm *BlockMap) RemoveBlock(block *ecs.Entity, pos common.BlockPosition) bool {
+	if block == nil || pos.X < 0 || pos.X >= bm.Width || pos.Y < 0 || pos.Y >= bm.Height {
+		return false
+	}
+
+	index := pos.Y*bm.Width + pos.X
+	if bm.blocks[index] != block {
+		return false
+	}
+
+	bm.blocks[index] = nil
+	return true
+}
+
 func (bm *BlockMap) GetBlock(x int, y int) (*ecs.Entity, bool) {
 
 	if x < 0 || x >= bm.Width || y < 0 || y >= bm.Height {

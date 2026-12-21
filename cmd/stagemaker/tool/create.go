@@ -19,6 +19,8 @@ type ToolbarWorkspace interface {
 	StagePath() string
 	Entities() []*gui.EntityItem
 	SelectedEntity() *gui.EntityItem
+	ActiveLayer() Layer
+	LayerVisible(Layer) bool
 	Inspection() *gui.EntityInspection
 	Inspect(inspect *gui.EntityInspection)
 	HoveredTarget() *Target
@@ -70,6 +72,10 @@ func (t *CreateEntityTool) Cancel() {
 
 // Mouse Tracking
 func (t *CreateEntityTool) WorldMouseDown(world rl.Vector2, button rl.MouseButton) {
+	if t.ws == nil || t.stage == nil || !CanEditLayer(t.ws.ActiveLayer(), LayerForEntityType(t.ws.SelectedEntity().Type), t.ws.LayerVisible(t.ws.ActiveLayer())) {
+		return
+	}
+
 	t.dragging = true
 
 	t.start, _ = t.stage.ClampedBlockPosition(world)
@@ -79,6 +85,11 @@ func (t *CreateEntityTool) WorldMouseDown(world rl.Vector2, button rl.MouseButto
 
 func (t *CreateEntityTool) WorldMouseMove(world rl.Vector2) {
 	if t.dragging {
+		if t.ws == nil || !CanEditLayer(t.ws.ActiveLayer(), LayerForEntityType(t.ws.SelectedEntity().Type), t.ws.LayerVisible(t.ws.ActiveLayer())) {
+			t.Cancel()
+			return
+		}
+
 		//		t.endX, t.endY = cellOf(world)
 
 		t.end, _ = t.stage.ClampedBlockPosition(world)
@@ -90,30 +101,28 @@ func (t *CreateEntityTool) WorldMouseMove(world rl.Vector2) {
 func (t *CreateEntityTool) WorldMouseUp(world rl.Vector2, button rl.MouseButton) {
 
 	if button == rl.MouseButtonLeft {
-		if t.dragging {
+		if t.dragging && t.ws != nil && CanEditLayer(t.ws.ActiveLayer(), LayerForEntityType(t.ws.SelectedEntity().Type), t.ws.LayerVisible(t.ws.ActiveLayer())) {
 			//		t.endX, t.endY = cellOf(world)
 			t.end, _ = t.stage.ClampedBlockPosition(world)
 			t.CreateEntities()
 		}
 	}
 
-	if button == rl.MouseButtonRight {
+	if button == rl.MouseButtonRight && t.ws != nil && CanEditLayer(t.ws.ActiveLayer(), LayerForEntityType(t.ws.SelectedEntity().Type), t.ws.LayerVisible(t.ws.ActiveLayer())) {
 		bpos := t.ws.Stage().GetBlockPosition(world)
 
-		if block, ok := t.ws.Stage().GetBlockAtPosition(bpos); ok {
-			if block.Type == t.ws.SelectedEntity().Type {
-				t.ws.Stage().SetBlock(nil, bpos)
+		if t.ws.ActiveLayer() == LayerBlocks {
+			block, ok := t.ws.Stage().GetBlockAtPosition(bpos)
+			if ok && block.Type == t.ws.SelectedEntity().Type {
+				t.ws.Stage().BlockMap.RemoveBlock(block, bpos)
 				t.ws.World().RemoveEntity(block)
 			}
-		}
-
-		if entity, ok := t.ws.Stage().GetEntityAtPosition(bpos); ok {
+		} else if entity, ok := t.ws.Stage().GetEntityAtPosition(bpos); ok {
 			if entity.Type == t.ws.SelectedEntity().Type {
-				t.ws.Stage().SetBlock(nil, bpos)
+				t.ws.Stage().EntityMap.RemoveEntity(entity, bpos)
 				t.ws.World().RemoveEntity(entity)
 			}
 		}
-
 	}
 
 	t.Cancel()
@@ -121,6 +130,10 @@ func (t *CreateEntityTool) WorldMouseUp(world rl.Vector2, button rl.MouseButton)
 
 func (t *CreateEntityTool) ScreenMouseMove(coord rl.Vector2) {
 	if t.dragging {
+		if t.ws == nil || !CanEditLayer(t.ws.ActiveLayer(), LayerForEntityType(t.ws.SelectedEntity().Type), t.ws.LayerVisible(t.ws.ActiveLayer())) {
+			t.Cancel()
+			return
+		}
 		t.DrawLabel(coord)
 	}
 }
@@ -180,6 +193,9 @@ func (t *CreateEntityTool) DrawLabel(mouse rl.Vector2) {
 }
 
 func (t *CreateEntityTool) CreateEntities() {
+	if t.ws == nil || !CanEditLayer(t.ws.ActiveLayer(), LayerForEntityType(t.ws.SelectedEntity().Type), t.ws.LayerVisible(t.ws.ActiveLayer())) {
+		return
+	}
 
 	x0, y0, x1, y1 := t.Cells()
 

@@ -81,10 +81,18 @@ func (m *EntityMap) TryMoveEntity(source *ecs.Entity, sourcePos common.BlockPosi
 	return false
 }
 
-func (m *EntityMap) RemoveEntity(doomed *ecs.Entity, position common.BlockPosition) {
-	if m.entities[position.Y*m.Width+position.X] == doomed {
-		m.entities[position.Y*m.Width+position.X] = nil
+func (m *EntityMap) RemoveEntity(doomed *ecs.Entity, position common.BlockPosition) bool {
+	if doomed == nil || position.X < 0 || position.X >= m.Width || position.Y < 0 || position.Y >= m.Height {
+		return false
 	}
+
+	index := position.Y*m.Width + position.X
+	if m.entities[index] != doomed {
+		return false
+	}
+
+	m.entities[index] = nil
+	return true
 }
 
 func (m *EntityMap) TryRemoveEntity(doomed *ecs.Entity) bool {

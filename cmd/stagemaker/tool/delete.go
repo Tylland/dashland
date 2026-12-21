@@ -43,11 +43,16 @@ func (t *DeleteTool) WorldMouseMove(world rl.Vector2) {
 
 	pos, inside := t.ws.Stage().ClampedBlockPosition(world)
 	var target *Target
-	if inside {
-		if _, ok := t.ws.Stage().GetEntityAtPosition(pos); ok {
-			target = &Target{Kind: TargetEntity, Position: pos}
-		} else if _, ok := t.ws.Stage().GetBlockAtPosition(pos); ok {
-			target = &Target{Kind: TargetBlock, Position: pos}
+	layer := t.ws.ActiveLayer()
+	if inside && t.ws.LayerVisible(layer) {
+		if layer == LayerEntities {
+			if _, ok := t.ws.Stage().GetEntityAtPosition(pos); ok {
+				target = &Target{Kind: TargetEntity, Position: pos}
+			}
+		} else if layer == LayerBlocks {
+			if _, ok := t.ws.Stage().GetBlockAtPosition(pos); ok {
+				target = &Target{Kind: TargetBlock, Position: pos}
+			}
 		}
 	}
 
@@ -61,19 +66,21 @@ func (t *DeleteTool) WorldMouseLeave() {
 }
 
 func (t *DeleteTool) WorldMouseUp(world rl.Vector2, button rl.MouseButton) {
+	if t.ws == nil || t.ws.Stage() == nil || button != rl.MouseButtonLeft || !t.ws.LayerVisible(t.ws.ActiveLayer()) {
+		return
+	}
 
-	if button == rl.MouseButtonRight {
-		bpos := t.ws.Stage().GetBlockPosition(world)
+	bpos := t.ws.Stage().GetBlockPosition(world)
 
+	if t.ws.ActiveLayer() == LayerBlocks {
 		if block, ok := t.ws.Stage().GetBlockAtPosition(bpos); ok {
-			t.ws.Stage().SetBlock(nil, bpos)
+			t.ws.Stage().BlockMap.RemoveBlock(block, bpos)
 			t.ws.World().RemoveEntity(block)
 		}
-
+	} else if t.ws.ActiveLayer() == LayerEntities {
 		if entity, ok := t.ws.Stage().GetEntityAtPosition(bpos); ok {
-			t.ws.Stage().SetBlock(nil, bpos)
+			t.ws.Stage().EntityMap.RemoveEntity(entity, bpos)
 			t.ws.World().RemoveEntity(entity)
 		}
-
 	}
 }

@@ -47,11 +47,16 @@ func (t *DefaultTool) WorldMouseMove(world rl.Vector2) {
 
 	pos, inside := t.ws.Stage().ClampedBlockPosition(world)
 	var target *Target
-	if inside {
-		if _, ok := t.ws.Stage().GetEntityAtPosition(pos); ok {
-			target = &Target{Kind: TargetEntity, Position: pos}
-		} else if _, ok := t.ws.Stage().GetBlockAtPosition(pos); ok {
-			target = &Target{Kind: TargetBlock, Position: pos}
+	layer := t.ws.ActiveLayer()
+	if inside && t.ws.LayerVisible(layer) {
+		if layer == LayerEntities {
+			if _, ok := t.ws.Stage().GetEntityAtPosition(pos); ok {
+				target = &Target{Kind: TargetEntity, Position: pos}
+			}
+		} else if layer == LayerBlocks {
+			if _, ok := t.ws.Stage().GetBlockAtPosition(pos); ok {
+				target = &Target{Kind: TargetBlock, Position: pos}
+			}
 		}
 	}
 
@@ -71,6 +76,9 @@ func (t *DefaultTool) WorldMouseDown(world rl.Vector2, button rl.MouseButton) {
 
 	if button == rl.MouseButtonRight {
 		t.ws.SetSelectedTarget(nil)
+		if !CanEditLayer(t.ws.ActiveLayer(), LayerBlocks, t.ws.LayerVisible(LayerBlocks)) {
+			return
+		}
 		pos, inside := t.ws.Stage().ClampedBlockPosition(world)
 		if !inside {
 			return
@@ -88,6 +96,9 @@ func (t *DefaultTool) WorldMouseDown(world rl.Vector2, button rl.MouseButton) {
 
 	if button == rl.MouseButtonLeft {
 		t.ws.SetSelectedTarget(nil)
+		if !CanEditLayer(t.ws.ActiveLayer(), LayerEntities, t.ws.LayerVisible(LayerEntities)) {
+			return
+		}
 		pos, inside := t.ws.Stage().ClampedBlockPosition(world)
 		if !inside {
 			return

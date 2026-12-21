@@ -29,7 +29,7 @@ func (s *EditorRenderer) Update(world *ecs.World, deltaTime float32) {
 	s.elapsedTime += float64(deltaTime)
 
 	for _, entity := range world.Entities() {
-		if entity.Category == types.EntityCategoryBlock {
+		if entity.Category == types.EntityCategoryBlock && s.ws.LayerVisible(tool.LayerBlocks) {
 			if position, sprite, ok := entity.ComponentTuple[components.Position, components.Sprite](); ok {
 				s.drawBlock(entity, position, sprite)
 			}
@@ -38,6 +38,9 @@ func (s *EditorRenderer) Update(world *ecs.World, deltaTime float32) {
 
 	for _, entity := range world.Entities() {
 		if entity.Category == types.EntityCategoryBlock {
+			continue
+		}
+		if !s.ws.LayerVisible(tool.LayerEntities) {
 			continue
 		}
 
@@ -116,6 +119,9 @@ func (s *EditorRenderer) drawParticle(particle *components.Particle) {
 
 func (s *EditorRenderer) drawHoover() {
 	if target := s.ws.HoveredTarget(); target != nil {
+		if !tool.CanEditLayer(s.ws.ActiveLayer(), tool.LayerForTarget(target), s.ws.LayerVisible(tool.LayerForTarget(target))) {
+			return
+		}
 		area := s.ws.Stage().Area(target.Position)
 		rl.DrawRectangleLinesEx(area, 2/s.ws.View().Camera.Zoom, ColHoovered)
 	}
@@ -123,6 +129,9 @@ func (s *EditorRenderer) drawHoover() {
 
 func (s *EditorRenderer) drawSelected() {
 	if target := s.ws.SelectedTarget(); target != nil {
+		if !tool.CanEditLayer(s.ws.ActiveLayer(), tool.LayerForTarget(target), s.ws.LayerVisible(tool.LayerForTarget(target))) {
+			return
+		}
 		area := s.ws.Stage().Area(target.Position)
 		rl.DrawRectangleLinesEx(area, 2/s.ws.View().Camera.Zoom, ColSelected)
 	}

@@ -54,8 +54,10 @@ func main() {
 	rl.SetWindowMinSize(int(gui.ScreenW), int(gui.ScreenH)) // the layout is designed for at least this size
 
 	ws := &StageMakerWorkspace{
-		world:    ecs.NewWorld(),
-		entities: CreateEntityItems(),
+		world:        ecs.NewWorld(),
+		entities:     CreateEntityItems(),
+		activeLayer:  tool.LayerBlocks,
+		layerVisible: map[tool.Layer]bool{tool.LayerBlocks: true, tool.LayerEntities: true},
 	}
 
 	docName := "Untitled"
@@ -149,6 +151,7 @@ func main() {
 
 	toolbar.Add(gui.NewButton("Flip", "Switch horizontal / vertical (or double-click the grip)", toolbar.Flip))
 
+	layerPanel := &LayerPanel{}
 	ws.view = gui.NewView()
 	ws.world.AddSystem(renderer.NewEditorRenderer(ws, &ViewCamera{view: ws.view}))
 
@@ -177,10 +180,11 @@ func main() {
 		}
 		modal := dlg.Kind != gui.DlgNone || fd.Active || ed.Active || vd.Active
 
-		// canvas input (blocked while a dialog is open or when over the toolbar)
+		// canvas input (blocked while a dialog is open or when over editor controls)
 		m := rl.GetMousePosition()
 		overToolbar := rl.CheckCollisionPointRec(m, toolbar.Bounds())
-		ws.view.Update(!modal, overToolbar)
+		overLayerPanel := rl.CheckCollisionPointRec(m, layerPanel.Bounds())
+		ws.view.Update(!modal, overToolbar || overLayerPanel)
 
 		rl.BeginDrawing()
 		rl.ClearBackground(gui.ColBG)
@@ -194,7 +198,7 @@ func main() {
 
 		//ws.view.DrawGrid()
 
-		canDraw := !modal && !ws.view.Grab && !ws.view.Panning && !overToolbar && m.Y < gui.ScreenH-gui.StatusH
+		canDraw := !modal && !ws.view.Grab && !ws.view.Panning && !overToolbar && !overLayerPanel && m.Y < gui.ScreenH-gui.StatusH
 		world := ws.view.ScreenToWorld(m) // dots live in world coordinates, so zoom/pan do not move them
 
 		if toolbar.ActiveTool != nil && toolbar.ActiveTool.IsActive() {
@@ -208,16 +212,32 @@ func main() {
 			}
 
 			if tracker, ok := toolbar.ActiveTool.(gui.WorldMouseMoveTracker); ok {
-				tracker.WorldMouseMove(world)
+				if overLayerPanel {
+					if leave, ok := toolbar.ActiveTool.(gui.WorldMouseLeaveTracker); ok {
+						leave.WorldMouseLeave()
+					} else {
+						ws.SetHoveredTarget(nil)
+					}
+				} else {
+					tracker.WorldMouseMove(world)
+				}
 			}
 
 			if tracker, ok := toolbar.ActiveTool.(gui.WorldMouseUpTracker); ok {
 				if rl.IsMouseButtonReleased(rl.MouseButtonLeft) {
-					tracker.WorldMouseUp(world, rl.MouseButtonLeft)
+					if canDraw {
+						tracker.WorldMouseUp(world, rl.MouseButtonLeft)
+					} else {
+						toolbar.ActiveTool.Cancel()
+					}
 				}
 
 				if rl.IsMouseButtonReleased(rl.MouseButtonRight) {
-					tracker.WorldMouseUp(world, rl.MouseButtonRight)
+					if canDraw {
+						tracker.WorldMouseUp(world, rl.MouseButtonRight)
+					} else {
+						toolbar.ActiveTool.Cancel()
+					}
 				}
 			}
 
@@ -228,7 +248,7 @@ func main() {
 
 		ws.view.End()
 
-		if tracker, ok := toolbar.ActiveTool.(gui.ScreenWorldMouseMoveTracker); ok {
+		if tracker, ok := toolbar.ActiveTool.(gui.ScreenWorldMouseMoveTracker); ok && !overLayerPanel && !modal {
 			tracker.ScreenMouseMove(m)
 		}
 
@@ -264,7 +284,8 @@ func main() {
 		}
 
 		// toolbar (its buttons run their own OnClick handlers)
-		toolbar.UpdateDraw(!modal)
+		toolbar.UpdateDraw(!modal && !overLayerPanel)
+		layerPanel.UpdateDraw(ws, !modal)
 
 		vd.UpdateDraw()
 
@@ -308,7 +329,7 @@ func main() {
 
 		// entity selector (modal, drawn on top)
 		if idx, res := ed.UpdateDraw(); res == gui.ResOK && idx >= 0 {
-			ws.selectedEntity = idx
+			ws.SelectEntity(idx)
 			toolbar.ActivateTool(tool.NewCreateEntityTool(ws.Stage()))
 		}
 
@@ -374,6 +395,8 @@ type StageMakerWorkspace struct {
 	stagePath         string
 	entities          []*gui.EntityItem
 	selectedEntity    int
+	activeLayer       tool.Layer
+	layerVisible      map[tool.Layer]bool
 	hoveredTarget     *tool.Target
 	selectedTarget    *tool.Target
 	inspection        *gui.EntityInspection
@@ -391,10 +414,55 @@ func (ws *StageMakerWorkspace) Inspect(inspection *gui.EntityInspection) {
 }
 func (ws *StageMakerWorkspace) Entities() []*gui.EntityItem { return ws.entities }
 func (ws *StageMakerWorkspace) SelectEntity(idx int) {
+	if idx < 0 || idx >= len(ws.entities) {
+		return
+	}
 	ws.selectedEntity = idx
+	ws.activeLayer = tool.LayerForEntityType(ws.entities[idx].Type)
+	ws.clearTargetsOutsideActiveLayer()
 }
 func (ws *StageMakerWorkspace) SelectedEntity() *gui.EntityItem {
 	return ws.entities[ws.selectedEntity]
+}
+func (ws *StageMakerWorkspace) ActiveLayer() tool.Layer { return ws.activeLayer }
+func (ws *StageMakerWorkspace) SetActiveLayer(layer tool.Layer) {
+	if layer != tool.LayerBlocks && layer != tool.LayerEntities {
+		return
+	}
+	ws.activeLayer = layer
+	for idx, entity := range ws.entities {
+		if tool.LayerForEntityType(entity.Type) == layer {
+			ws.selectedEntity = idx
+			break
+		}
+	}
+	ws.clearTargetsOutsideActiveLayer()
+}
+func (ws *StageMakerWorkspace) LayerVisible(layer tool.Layer) bool {
+	return ws.layerVisible[layer]
+}
+func (ws *StageMakerWorkspace) ToggleLayerVisibility(layer tool.Layer) bool {
+	if layer != tool.LayerBlocks && layer != tool.LayerEntities {
+		return false
+	}
+	ws.layerVisible[layer] = !ws.layerVisible[layer]
+	if !ws.layerVisible[layer] {
+		if ws.hoveredTarget != nil && tool.LayerForTarget(ws.hoveredTarget) == layer {
+			ws.hoveredTarget = nil
+		}
+		if ws.selectedTarget != nil && tool.LayerForTarget(ws.selectedTarget) == layer {
+			ws.selectedTarget = nil
+		}
+	}
+	return ws.layerVisible[layer]
+}
+func (ws *StageMakerWorkspace) clearTargetsOutsideActiveLayer() {
+	if ws.hoveredTarget != nil && tool.LayerForTarget(ws.hoveredTarget) != ws.activeLayer {
+		ws.hoveredTarget = nil
+	}
+	if ws.selectedTarget != nil && tool.LayerForTarget(ws.selectedTarget) != ws.activeLayer {
+		ws.selectedTarget = nil
+	}
 }
 func (ws *StageMakerWorkspace) HoveredTarget() *tool.Target { return ws.hoveredTarget }
 func (ws *StageMakerWorkspace) SetHoveredTarget(target *tool.Target) {
@@ -422,6 +490,9 @@ func (ws *StageMakerWorkspace) OpenStage(path string) string {
 	ws.stagePath = stagePath
 	ws.hoveredTarget = nil
 	ws.selectedTarget = nil
+	ws.layerVisible[tool.LayerBlocks] = true
+	ws.layerVisible[tool.LayerEntities] = true
+	ws.SelectEntity(ws.selectedEntity)
 	ws.world.AddSystem(systems.NewBlockUpdateSystem(ws.stage))
 	ws.world.AddSystem(renderer.NewEditorRenderer(ws, NewViewCamera(ws.view)))
 

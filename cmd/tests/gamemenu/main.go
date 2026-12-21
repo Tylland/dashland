@@ -38,7 +38,7 @@ var menuItems = []string{"Play", "Options", "Quit"}
 
 func main() {
 	rl.SetConfigFlags(rl.FlagWindowResizable)
-	rl.InitWindow(1280, 720, "My Game")
+	rl.InitWindow(1280, 720, "Dashland")
 	defer rl.CloseWindow()
 
 	rl.SetExitKey(rl.KeyNull) // we handle ESC ourselves
@@ -162,9 +162,9 @@ func (g *Game) drawMenu() {
 
 	// Title with a gentle bob
 	bob := int32(math.Sin(float64(g.time*2)) * 6)
-	drawCentered("MY GAME", cx+3, h/6+bob+3, 96, rl.Fade(rl.Black, 0.5))
-	drawCentered("MY GAME", cx, h/6+bob, 96, colAccent)
-	drawCentered("A raylib + Go adventure", cx, h/6+110, 24, colTextMuted)
+	drawCentered("Dash Land", cx+3, h/6+bob+3, 96, rl.Fade(rl.Black, 0.5))
+	drawCentered("Dash Land", cx, h/6+bob, 96, colAccent)
+	drawCentered("A rocky ride in caves adventure", cx, h/6+110, 24, colTextMuted)
 
 	for i, label := range menuItems {
 		drawButton(buttonRect(i, len(menuItems), w, h), label, i == g.menuSel)
