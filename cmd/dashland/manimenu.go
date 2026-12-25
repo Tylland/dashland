@@ -1,298 +1,277 @@
 package main
 
-// import (
-// 	"fmt"
-// 	"math"
+import (
+	"fmt"
+	"math"
 
-// 	rl "github.com/gen2brain/raylib-go/raylib"
-// )
+	rl "github.com/gen2brain/raylib-go/raylib"
+	"github.com/tylland/dashland/internal"
+)
 
-// type Scene int
+var (
+	colBg        = rl.NewColor(18, 20, 33, 255)
+	colPanel     = rl.NewColor(40, 44, 70, 255)
+	colPanelSel  = rl.NewColor(90, 110, 230, 255)
+	colText      = rl.NewColor(235, 238, 255, 255)
+	colTextMuted = rl.NewColor(140, 146, 180, 255)
+	colAccent    = rl.NewColor(255, 200, 87, 255)
+)
 
-// const (
-// 	SceneMenu Scene = iota
-// 	SceneOptions
-// 	SceneGame
-// )
+type SceneContext struct {
+	game       *internal.DashlandGame
+	volume     float32
+	fullscreen bool
+	quit       bool
+}
 
-// var (
-// 	colBg        = rl.NewColor(18, 20, 33, 255)
-// 	colPanel     = rl.NewColor(40, 44, 70, 255)
-// 	colPanelSel  = rl.NewColor(90, 110, 230, 255)
-// 	colText      = rl.NewColor(235, 238, 255, 255)
-// 	colTextMuted = rl.NewColor(140, 146, 180, 255)
-// 	colAccent    = rl.NewColor(255, 200, 87, 255)
-// )
+type MenuScene struct {
+	app     *SceneContext
+	menuSel int
+	time    float32
+}
 
-// type Game struct {
-// 	scene      Scene
-// 	menuSel    int
-// 	optionsSel int
-// 	volume     float32 // 0..1
-// 	fullscreen bool
-// 	quit       bool
-// 	time       float32
-// }
+type OptionsScene struct {
+	app        *SceneContext
+	optionsSel int
+	time       float32
+}
 
-// var menuItems = []string{"Play", "Options", "Quit"}
+type GameScene struct {
+	app *SceneContext
+}
 
-// func main() {
-// 	rl.SetConfigFlags(rl.FlagWindowResizable)
-// 	rl.InitWindow(1280, 720, "Dashland")
-// 	defer rl.CloseWindow()
+var menuItems = []string{"Play", "Options", "Quit"}
 
-// 	rl.SetExitKey(rl.KeyNull) // we handle ESC ourselves
-// 	rl.SetTargetFPS(60)
+// ---------- Helpers ----------
 
-// 	g := &Game{volume: 0.7}
+func buttonRect(index, count int, w, h int32) rl.Rectangle {
+	bw, bh, gap := float32(320), float32(56), float32(18)
+	totalH := float32(count)*bh + float32(count-1)*gap
+	x := float32(w)/2 - bw/2
+	y := float32(h)*0.55 - totalH/2 + float32(index)*(bh+gap)
+	return rl.NewRectangle(x, y, bw, bh)
+}
 
-// 	for !rl.WindowShouldClose() && !g.quit {
-// 		g.time += rl.GetFrameTime()
+func mouseMoved() bool {
+	d := rl.GetMouseDelta()
+	return d.X != 0 || d.Y != 0
+}
 
-// 		switch g.scene {
-// 		case SceneMenu:
-// 			g.updateMenu()
-// 		case SceneOptions:
-// 			g.updateOptions()
-// 		case SceneGame:
-// 			g.updateGame()
-// 		}
+func drawCentered(text string, cx, y, size int32, c rl.Color) {
+	rl.DrawText(text, cx-rl.MeasureText(text, size)/2, y, size, c)
+}
 
-// 		rl.BeginDrawing()
-// 		rl.ClearBackground(colBg)
-// 		g.drawBackground()
-// 		switch g.scene {
-// 		case SceneMenu:
-// 			g.drawMenu()
-// 		case SceneOptions:
-// 			g.drawOptions()
-// 		case SceneGame:
-// 			g.drawGame()
-// 		}
-// 		rl.EndDrawing()
-// 	}
-// }
+func drawButton(r rl.Rectangle, label string, selected bool) {
+	if selected {
+		// slight grow + border for the selected button
+		r = rl.NewRectangle(r.X-6, r.Y-3, r.Width+12, r.Height+6)
+		rl.DrawRectangleRounded(r, 0.3, 8, colAccent)
+		inner := rl.NewRectangle(r.X+3, r.Y+3, r.Width-6, r.Height-6)
+		rl.DrawRectangleRounded(inner, 0.3, 8, colPanelSel)
+	} else {
+		rl.DrawRectangleRounded(r, 0.3, 8, colPanel)
+	}
+	size := int32(26)
+	tx := int32(r.X+r.Width/2) - rl.MeasureText(label, size)/2
+	ty := int32(r.Y+r.Height/2) - size/2
+	rl.DrawText(label, tx, ty, size, colText)
+}
 
-// // ---------- Helpers ----------
+func drawBackground(time float32) {
+	w, h := rl.GetScreenWidth(), rl.GetScreenHeight()
+	// A few drifting circles for some life
+	for i := range 8 {
+		fi := float32(i)
+		x := float32(w) * (0.1 + 0.11*fi)
+		y := float32(h)*0.5 + float32(math.Sin(float64(time*0.5+fi)))*float32(h)*0.35
+		rl.DrawCircle(int32(x), int32(y), 30+fi*6, rl.Fade(colPanelSel, 0.08))
+	}
+}
 
-// func buttonRect(index, count int, w, h int32) rl.Rectangle {
-// 	bw, bh, gap := float32(320), float32(56), float32(18)
-// 	totalH := float32(count)*bh + float32(count-1)*gap
-// 	x := float32(w)/2 - bw/2
-// 	y := float32(h)*0.55 - totalH/2 + float32(index)*(bh+gap)
-// 	return rl.NewRectangle(x, y, bw, bh)
-// }
+// ---------- Main menu ----------
 
-// func mouseMoved() bool {
-// 	d := rl.GetMouseDelta()
-// 	return d.X != 0 || d.Y != 0
-// }
+func (s *MenuScene) Update(deltaTime float32) Scene {
+	s.time += deltaTime
+	n := len(menuItems)
+	w, h := int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight())
 
-// func drawCentered(text string, cx, y, size int32, c rl.Color) {
-// 	rl.DrawText(text, cx-rl.MeasureText(text, size)/2, y, size, c)
-// }
+	if rl.IsKeyPressed(rl.KeyDown) || rl.IsKeyPressed(rl.KeyS) {
+		s.menuSel = (s.menuSel + 1) % n
+	}
+	if rl.IsKeyPressed(rl.KeyUp) || rl.IsKeyPressed(rl.KeyW) {
+		s.menuSel = (s.menuSel - 1 + n) % n
+	}
 
-// func drawButton(r rl.Rectangle, label string, selected bool) {
-// 	if selected {
-// 		// slight grow + border for the selected button
-// 		r = rl.NewRectangle(r.X-6, r.Y-3, r.Width+12, r.Height+6)
-// 		rl.DrawRectangleRounded(r, 0.3, 8, colAccent)
-// 		inner := rl.NewRectangle(r.X+3, r.Y+3, r.Width-6, r.Height-6)
-// 		rl.DrawRectangleRounded(inner, 0.3, 8, colPanelSel)
-// 	} else {
-// 		rl.DrawRectangleRounded(r, 0.3, 8, colPanel)
-// 	}
-// 	size := int32(26)
-// 	tx := int32(r.X+r.Width/2) - rl.MeasureText(label, size)/2
-// 	ty := int32(r.Y+r.Height/2) - size/2
-// 	rl.DrawText(label, tx, ty, size, colText)
-// }
+	clicked := false
+	if mouseMoved() || rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
+		mp := rl.GetMousePosition()
+		for i := range menuItems {
+			if rl.CheckCollisionPointRec(mp, buttonRect(i, n, w, h)) {
+				s.menuSel = i
+				clicked = rl.IsMouseButtonPressed(rl.MouseButtonLeft)
+			}
+		}
+	}
 
-// func (g *Game) drawBackground() {
-// 	w, h := rl.GetScreenWidth(), rl.GetScreenHeight()
-// 	// A few drifting circles for some life
-// 	for i := 0; i < 8; i++ {
-// 		fi := float32(i)
-// 		x := float32(w) * (0.1 + 0.11*fi)
-// 		y := float32(h)*0.5 + float32(math.Sin(float64(g.time*0.5+fi)))*float32(h)*0.35
-// 		rl.DrawCircle(int32(x), int32(y), 30+fi*6, rl.Fade(colPanelSel, 0.08))
-// 	}
-// }
+	var next Scene = s
+	if clicked || rl.IsKeyPressed(rl.KeyEnter) || rl.IsKeyPressed(rl.KeySpace) {
+		switch s.menuSel {
+		case 0:
+			next = &GameScene{app: s.app}
+		case 1:
+			next = &OptionsScene{app: s.app}
+		case 2:
+			s.app.quit = true
+		}
+	}
 
-// // ---------- Main menu ----------
+	rl.BeginDrawing()
+	rl.ClearBackground(colBg)
+	//drawBackground(s.time)
+	s.draw()
+	rl.EndDrawing()
+	return next
+}
 
-// func (g *Game) updateMenu() {
-// 	n := len(menuItems)
-// 	w, h := int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight())
+func (s *MenuScene) draw() {
+	w, h := int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight())
+	cx := w / 2
 
-// 	if rl.IsKeyPressed(rl.KeyDown) || rl.IsKeyPressed(rl.KeyS) {
-// 		g.menuSel = (g.menuSel + 1) % n
-// 	}
-// 	if rl.IsKeyPressed(rl.KeyUp) || rl.IsKeyPressed(rl.KeyW) {
-// 		g.menuSel = (g.menuSel - 1 + n) % n
-// 	}
+	// Title with a gentle bob
+	bob := int32(math.Sin(float64(s.time*2)) * 6)
+	drawCentered("Dash Land", cx+3, h/6+bob+3, 96, rl.Fade(rl.Black, 0.5))
+	drawCentered("Dash Land", cx, h/6+bob, 96, colAccent)
+	drawCentered("A rocky adventure in caves", cx, h/6+110, 24, colTextMuted)
 
-// 	clicked := false
-// 	if mouseMoved() || rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
-// 		mp := rl.GetMousePosition()
-// 		for i := range menuItems {
-// 			if rl.CheckCollisionPointRec(mp, buttonRect(i, n, w, h)) {
-// 				g.menuSel = i
-// 				clicked = rl.IsMouseButtonPressed(rl.MouseButtonLeft)
-// 			}
-// 		}
-// 	}
+	for i, label := range menuItems {
+		drawButton(buttonRect(i, len(menuItems), w, h), label, i == s.menuSel)
+	}
 
-// 	if clicked || rl.IsKeyPressed(rl.KeyEnter) || rl.IsKeyPressed(rl.KeySpace) {
-// 		switch g.menuSel {
-// 		case 0:
-// 			g.scene = SceneGame
-// 		case 1:
-// 			g.scene = SceneOptions
-// 			g.optionsSel = 0
-// 		case 2:
-// 			g.quit = true
-// 		}
-// 	}
-// }
+	drawCentered("W/S or Up/Down to move  -  Enter to select  -  or use the mouse",
+		cx, h-40, 18, colTextMuted)
+}
 
-// func (g *Game) drawMenu() {
-// 	w, h := int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight())
-// 	cx := w / 2
+// ---------- Options ----------
 
-// 	// Title with a gentle bob
-// 	bob := int32(math.Sin(float64(g.time*2)) * 6)
-// 	drawCentered("Dash Land", cx+3, h/6+bob+3, 96, rl.Fade(rl.Black, 0.5))
-// 	drawCentered("Dash Land", cx, h/6+bob, 96, colAccent)
-// 	drawCentered("A rocky ride in caves adventure", cx, h/6+110, 24, colTextMuted)
+func (s *OptionsScene) volumeSliderRect(w, h int32) rl.Rectangle {
+	return rl.NewRectangle(float32(w)/2-160, float32(h)*0.42+40, 320, 12)
+}
 
-// 	for i, label := range menuItems {
-// 		drawButton(buttonRect(i, len(menuItems), w, h), label, i == g.menuSel)
-// 	}
+func (s *OptionsScene) Update(deltaTime float32) Scene {
+	s.time += deltaTime
+	w, h := int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight())
+	const n = 3 // volume, fullscreen, back
 
-// 	drawCentered("W/S or Up/Down to move  -  Enter to select  -  or use the mouse",
-// 		cx, h-40, 18, colTextMuted)
-// }
+	if rl.IsKeyPressed(rl.KeyEscape) {
+		return &MenuScene{app: s.app}
+	}
+	if rl.IsKeyPressed(rl.KeyDown) || rl.IsKeyPressed(rl.KeyS) {
+		s.optionsSel = (s.optionsSel + 1) % n
+	}
+	if rl.IsKeyPressed(rl.KeyUp) || rl.IsKeyPressed(rl.KeyW) {
+		s.optionsSel = (s.optionsSel - 1 + n) % n
+	}
 
-// // ---------- Options ----------
+	// Keyboard volume adjust
+	if s.optionsSel == 0 {
+		if rl.IsKeyDown(rl.KeyLeft) || rl.IsKeyDown(rl.KeyA) {
+			s.app.volume -= 0.5 * deltaTime
+		}
+		if rl.IsKeyDown(rl.KeyRight) || rl.IsKeyDown(rl.KeyD) {
+			s.app.volume += 0.5 * deltaTime
+		}
+	}
 
-// func (g *Game) volumeSliderRect(w, h int32) rl.Rectangle {
-// 	return rl.NewRectangle(float32(w)/2-160, float32(h)*0.42+40, 320, 12)
-// }
+	// Mouse: drag slider
+	mp := rl.GetMousePosition()
+	slider := s.volumeSliderRect(w, h)
+	hitbox := rl.NewRectangle(slider.X-10, slider.Y-14, slider.Width+20, slider.Height+28)
+	if rl.IsMouseButtonDown(rl.MouseButtonLeft) && rl.CheckCollisionPointRec(mp, hitbox) {
+		s.optionsSel = 0
+		s.app.volume = (mp.X - slider.X) / slider.Width
+	}
+	if s.app.volume < 0 {
+		s.app.volume = 0
+	}
+	if s.app.volume > 1 {
+		s.app.volume = 1
+	}
+	rl.SetMasterVolume(s.app.volume)
 
-// func (g *Game) updateOptions() {
-// 	w, h := int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight())
-// 	const n = 3 // volume, fullscreen, back
+	// Mouse: hover/click fullscreen & back buttons
+	fsRect := buttonRect(0, 2, w, h)
+	fsRect.Y += float32(h) * 0.18
+	backRect := buttonRect(1, 2, w, h)
+	backRect.Y += float32(h) * 0.18
+	activate := rl.IsKeyPressed(rl.KeyEnter) || rl.IsKeyPressed(rl.KeySpace)
 
-// 	if rl.IsKeyPressed(rl.KeyEscape) {
-// 		g.scene = SceneMenu
-// 		return
-// 	}
-// 	if rl.IsKeyPressed(rl.KeyDown) || rl.IsKeyPressed(rl.KeyS) {
-// 		g.optionsSel = (g.optionsSel + 1) % n
-// 	}
-// 	if rl.IsKeyPressed(rl.KeyUp) || rl.IsKeyPressed(rl.KeyW) {
-// 		g.optionsSel = (g.optionsSel - 1 + n) % n
-// 	}
+	if mouseMoved() || rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
+		click := rl.IsMouseButtonPressed(rl.MouseButtonLeft)
+		if rl.CheckCollisionPointRec(mp, fsRect) {
+			s.optionsSel = 1
+			activate = activate || click
+		} else if rl.CheckCollisionPointRec(mp, backRect) {
+			s.optionsSel = 2
+			activate = activate || click
+		}
+	}
 
-// 	// Keyboard volume adjust
-// 	if g.optionsSel == 0 {
-// 		if rl.IsKeyDown(rl.KeyLeft) || rl.IsKeyDown(rl.KeyA) {
-// 			g.volume -= 0.5 * rl.GetFrameTime()
-// 		}
-// 		if rl.IsKeyDown(rl.KeyRight) || rl.IsKeyDown(rl.KeyD) {
-// 			g.volume += 0.5 * rl.GetFrameTime()
-// 		}
-// 	}
+	var next Scene = s
+	if activate {
+		switch s.optionsSel {
+		case 1:
+			s.app.fullscreen = !s.app.fullscreen
+			rl.ToggleFullscreen()
+		case 2:
+			next = &MenuScene{app: s.app}
+		}
+	}
 
-// 	// Mouse: drag slider
-// 	mp := rl.GetMousePosition()
-// 	slider := g.volumeSliderRect(w, h)
-// 	hitbox := rl.NewRectangle(slider.X-10, slider.Y-14, slider.Width+20, slider.Height+28)
-// 	if rl.IsMouseButtonDown(rl.MouseButtonLeft) && rl.CheckCollisionPointRec(mp, hitbox) {
-// 		g.optionsSel = 0
-// 		g.volume = (mp.X - slider.X) / slider.Width
-// 	}
-// 	if g.volume < 0 {
-// 		g.volume = 0
-// 	}
-// 	if g.volume > 1 {
-// 		g.volume = 1
-// 	}
-// 	// rl.SetMasterVolume(g.volume) // enable once you call rl.InitAudioDevice()
+	rl.BeginDrawing()
+	rl.ClearBackground(colBg)
+	//drawBackground(s.time)
+	s.draw()
+	rl.EndDrawing()
+	return next
+}
 
-// 	// Mouse: hover/click fullscreen & back buttons
-// 	fsRect := buttonRect(0, 2, w, h)
-// 	fsRect.Y += float32(h) * 0.18
-// 	backRect := buttonRect(1, 2, w, h)
-// 	backRect.Y += float32(h) * 0.18
-// 	activate := rl.IsKeyPressed(rl.KeyEnter) || rl.IsKeyPressed(rl.KeySpace)
+func (s *OptionsScene) draw() {
+	w, h := int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight())
+	cx := w / 2
 
-// 	if mouseMoved() || rl.IsMouseButtonPressed(rl.MouseButtonLeft) {
-// 		click := rl.IsMouseButtonPressed(rl.MouseButtonLeft)
-// 		if rl.CheckCollisionPointRec(mp, fsRect) {
-// 			g.optionsSel = 1
-// 			activate = activate || click
-// 		} else if rl.CheckCollisionPointRec(mp, backRect) {
-// 			g.optionsSel = 2
-// 			activate = activate || click
-// 		}
-// 	}
+	drawCentered("OPTIONS", cx, h/8, 64, colAccent)
 
-// 	if activate {
-// 		switch g.optionsSel {
-// 		case 1:
-// 			g.fullscreen = !g.fullscreen
-// 			rl.ToggleFullscreen()
-// 		case 2:
-// 			g.scene = SceneMenu
-// 		}
-// 	}
-// }
+	// Volume slider
+	labelColor := colText
+	if s.optionsSel == 0 {
+		labelColor = colAccent
+	}
+	drawCentered(fmt.Sprintf("Volume: %d%%", int(s.app.volume*100+0.5)), cx, int32(float32(h)*0.42), 28, labelColor)
+	slider := s.volumeSliderRect(w, h)
+	rl.DrawRectangleRounded(slider, 1, 8, colPanel)
+	fill := rl.NewRectangle(slider.X, slider.Y, slider.Width*s.app.volume, slider.Height)
+	rl.DrawRectangleRounded(fill, 1, 8, colPanelSel)
+	rl.DrawCircle(int32(slider.X+slider.Width*s.app.volume), int32(slider.Y+slider.Height/2), 12, colAccent)
 
-// func (g *Game) drawOptions() {
-// 	w, h := int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight())
-// 	cx := w / 2
+	// Fullscreen + Back buttons
+	fsLabel := "Fullscreen: Off"
+	if s.app.fullscreen {
+		fsLabel = "Fullscreen: On"
+	}
+	fsRect := buttonRect(0, 2, w, h)
+	fsRect.Y += float32(h) * 0.18
+	backRect := buttonRect(1, 2, w, h)
+	backRect.Y += float32(h) * 0.18
+	drawButton(fsRect, fsLabel, s.optionsSel == 1)
+	drawButton(backRect, "Back", s.optionsSel == 2)
 
-// 	drawCentered("OPTIONS", cx, h/8, 64, colAccent)
+	drawCentered("Left/Right adjusts volume  -  Esc to go back", cx, h-40, 18, colTextMuted)
+}
 
-// 	// Volume slider
-// 	labelColor := colText
-// 	if g.optionsSel == 0 {
-// 		labelColor = colAccent
-// 	}
-// 	drawCentered(fmt.Sprintf("Volume: %d%%", int(g.volume*100+0.5)), cx, int32(float32(h)*0.42), 28, labelColor)
-// 	s := g.volumeSliderRect(w, h)
-// 	rl.DrawRectangleRounded(s, 1, 8, colPanel)
-// 	fill := rl.NewRectangle(s.X, s.Y, s.Width*g.volume, s.Height)
-// 	rl.DrawRectangleRounded(fill, 1, 8, colPanelSel)
-// 	rl.DrawCircle(int32(s.X+s.Width*g.volume), int32(s.Y+s.Height/2), 12, colAccent)
-
-// 	// Fullscreen + Back buttons
-// 	fsLabel := "Fullscreen: Off"
-// 	if g.fullscreen {
-// 		fsLabel = "Fullscreen: On"
-// 	}
-// 	fsRect := buttonRect(0, 2, w, h)
-// 	fsRect.Y += float32(h) * 0.18
-// 	backRect := buttonRect(1, 2, w, h)
-// 	backRect.Y += float32(h) * 0.18
-// 	drawButton(fsRect, fsLabel, g.optionsSel == 1)
-// 	drawButton(backRect, "Back", g.optionsSel == 2)
-
-// 	drawCentered("Left/Right adjusts volume  -  Esc to go back", cx, h-40, 18, colTextMuted)
-// }
-
-// // ---------- Game placeholder ----------
-
-// func (g *Game) updateGame() {
-// 	if rl.IsKeyPressed(rl.KeyEscape) {
-// 		g.scene = SceneMenu
-// 	}
-// }
-
-// func (g *Game) drawGame() {
-// 	w, h := int32(rl.GetScreenWidth()), int32(rl.GetScreenHeight())
-// 	drawCentered("Game goes here!", w/2, h/2-20, 40, colText)
-// 	drawCentered("Press Esc to return to the menu", w/2, h/2+30, 20, colTextMuted)
-// }
+func (s *GameScene) Update(deltaTime float32) Scene {
+	if rl.IsKeyPressed(rl.KeyEscape) {
+		return &MenuScene{app: s.app}
+	}
+	s.app.game.Update(deltaTime)
+	return s
+}

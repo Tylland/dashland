@@ -38,29 +38,33 @@ func main() {
 
 	// Game
 	rl.InitWindow(screenWidth, screenHeight, "Dashland")
+	defer rl.CloseWindow()
+	rl.SetExitKey(rl.KeyNull)
 
 	rl.InitAudioDevice()
+	defer rl.CloseAudioDevice()
 
 	stageSource := &game.StageSource{RootDir: "assets/stages", Binary: false}
 
-	game := internal.NewGame(screenWidth, screenHeight, stageSource)
-	defer game.Unload()
+	dashlandGame := internal.NewGame(screenWidth, screenHeight, stageSource)
+	defer dashlandGame.Unload()
 
-	err := game.LoadStage(*stageName, common.NewBlockPosition(0, 0))
+	err := dashlandGame.LoadStage(*stageName, common.NewBlockPosition(0, 0))
 
 	if err != nil {
 		panic(err)
 	}
 
+	app := &SceneContext{game: dashlandGame, volume: 0.7}
+	rl.SetMasterVolume(app.volume)
+	var scene Scene = &MenuScene{app: app}
+
 	rl.SetTargetFPS(60)
 
-	for !rl.WindowShouldClose() {
+	for !rl.WindowShouldClose() && !app.quit {
 		deltaTime := rl.GetFrameTime()
-
-		game.Update(deltaTime)
+		scene = scene.Update(deltaTime)
 	}
-
-	rl.CloseAudioDevice()
 
 	// End Game
 
