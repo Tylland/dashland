@@ -30,6 +30,8 @@ func NewEntity(header *ecs.EntityHeader, world *ecs.World, stage *Stage, bpos co
 
 func newEntity(header *ecs.EntityHeader, size common.MapSize, bpos common.BlockPosition, pos rl.Vector2) (*ecs.Entity, *string, error) {
 	switch header.Type {
+	case types.EntityAmoeba:
+		return entity.NewAmoeba(header, size, bpos, pos), nil, nil
 	case types.EntityVoid:
 		return entity.NewVoidBlock(header, size, bpos, pos), nil, nil
 	case types.EntitySoil:

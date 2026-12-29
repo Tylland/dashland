@@ -22,6 +22,7 @@ const (
 	EntityUnknownEnemy ecs.EntityType = 100
 	EntityFirefly      ecs.EntityType = 101
 	EntityButterfly    ecs.EntityType = 102
+	EntityAmoeba       ecs.EntityType = 103
 	// Blocks
 	EntityUnknownBlock ecs.EntityType = 200
 	EntityBedrock      ecs.EntityType = 201
@@ -60,6 +61,8 @@ func EntityTypeName(entityType ecs.EntityType) string {
 		return "unknown"
 	case EntityPlayer:
 		return "player"
+	case EntityAmoeba:
+		return "amoeba"
 	case EntityDiamond:
 		return "diamond"
 	case EntityBoulder:
@@ -93,6 +96,7 @@ func EntityTypeName(entityType ecs.EntityType) string {
 
 var (
 	ComponentTypeAnimation       = ecs.ComponentType{Name: "animation", Version: 1}
+	ComponentTypeAmoeba          = ecs.ComponentType{Name: "amoeba", Version: 1}
 	ComponentTypeBlock           = ecs.ComponentType{Name: "corners", Version: 2}
 	ComponentTypeCharacteristics = ecs.ComponentType{Name: "characteristics", Version: 1}
 	ComponentTypeCollectable     = ecs.ComponentType{Name: "collectable", Version: 1}

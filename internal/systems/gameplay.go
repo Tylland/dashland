@@ -48,16 +48,16 @@ func (s *GameplaySystem) Update(world *ecs.World, deltaTime float32) {
 			s.handleDamage(world, event.Data.(*game.DamageEvent))
 		}
 
-		if event != nil && event.Name == "blockcollision" {
-			s.handleBlockCollision(world, event.Data.(*game.BlockCollisionEvent))
+		if event != nil && event.Name == "blockinteraction" {
+			s.handleBlockCollision(world, event.Data.(*game.BlockInteractionEvent))
 		}
 
 		if event != nil && event.Name == "entityobstructed" {
 			s.handleEntityBlocks(world, event.Data.(*game.EntityEvent))
 		}
 
-		if event != nil && event.Name == "entitycollision" {
-			s.handleCollision(world, event.Data.(*game.EntityCollisionEvent))
+		if event != nil && event.Name == "entityinteraction" {
+			s.handleCollision(world, event.Data.(*game.EntityInteractionEvent))
 		}
 	}
 }
@@ -66,7 +66,7 @@ func (s *GameplaySystem) RunWhenPaused() bool {
 	return true
 }
 
-func (s *GameplaySystem) handleBlockCollision(world *ecs.World, collision *game.BlockCollisionEvent) {
+func (s *GameplaySystem) handleBlockCollision(world *ecs.World, collision *game.BlockInteractionEvent) {
 	if collision.Block.Type == types.EntitySoil && collision.Entity.Type == types.EntityPlayer {
 		if poistion, step, ok := collision.Entity.ComponentTuple[components.Position, components.BlockStep](); ok {
 			block, err := game.NewEntityAndHeader(types.EntityVoid, world, s.stage, poistion.CurrentBlockPosition.Add(step.Increment))
@@ -176,7 +176,30 @@ func (s *GameplaySystem) setMagicWallAnimation(world *ecs.World, animName string
 	}
 }
 
-func (s *GameplaySystem) handleCollision(world *ecs.World, collision *game.EntityCollisionEvent) {
+func (s *GameplaySystem) handleCollision(world *ecs.World, collision *game.EntityInteractionEvent) {
+	var amoeba, enemy *ecs.Entity
+	if collision.Entity1.Type == types.EntityAmoeba {
+		amoeba, enemy = collision.Entity1, collision.Entity2
+	} else if collision.Entity2.Type == types.EntityAmoeba {
+		amoeba, enemy = collision.Entity2, collision.Entity1
+	}
+
+	if amoeba != nil && (enemy.Type == types.EntityFirefly || enemy.Type == types.EntityButterfly) {
+		position, ok := amoeba.Component[components.Position]()
+		if !ok {
+			return
+		}
+
+		explosionType := types.EntityExplosion
+		if enemy.Type == types.EntityButterfly {
+			explosionType = types.EntityDiamond
+		} else {
+			s.sound.PlayFx("explosion")
+		}
+		s.CreateSquare(world, explosionType, position.CurrentBlockPosition, 1, 1)
+		return
+	}
+
 	// if collision.Entity1.Type == game.EntityPlayer && collision.Entity2.Type == game.EntityEnemy {
 	// 	s.OnBoulderEnemyCollision(world, collision.Entity1, collision.Entity2)
 	// }

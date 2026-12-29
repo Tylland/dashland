@@ -49,12 +49,12 @@ func (s *BlockCollisionSystem) checkEntityCollisions(world *ecs.World, actor *ec
 					step.Cancel()
 				}
 
-				world.AddEvent("blockblocks", game.NewBlockEvent(block, actor))
+				world.AddEvent("blockobstructed", game.NewBlockObstructedEvent(block, actor))
 			}
 
 			if interacts {
 				fmt.Printf("%s overlap %s\n", actor.ID, block.ID)
-				world.AddEvent("blockcollision", game.NewBlockCollisionEvent(block, actor))
+				world.AddEvent("blockinteraction", game.NewBlockInteractionEvent(block, actor))
 			}
 		}
 	}
@@ -111,7 +111,7 @@ func (s *BlockCollisionSystem) checkEntityCollisions(world *ecs.World, actor *ec
 					}
 				}
 
-				world.AddEvent("entitycollision", game.NewEntityCollisionEvent(actor, target))
+				world.AddEvent("entityinteraction", game.NewEntityInteractionEvent(actor, target))
 			}
 		}
 	}

@@ -73,6 +73,7 @@ func (g *DashlandGame) setupStage(stage *game.Stage) {
 		systems.NewCollectorSystem(stage, &g.Sounds),
 		systems.NewGameplaySystem(stage, &g.Sounds),
 		systems.NewBlockMovement(stage),
+		systems.NewAmoebaSystem(stage),
 		systems.NewBlockUpdateSystem(stage),
 		systems.NewAnimationSystem(),
 		systems.NewParticleSystem(),

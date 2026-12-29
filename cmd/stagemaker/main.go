@@ -384,6 +384,7 @@ func CreateEntityItems() []*gui.EntityItem {
 		createEntityItem(types.EntityExitDoor),
 		createEnemyItem(types.EntityFirefly),
 		createEnemyItem(types.EntityButterfly),
+		createEnemyItem(types.EntityAmoeba),
 		createPlayerItem(),
 	}
 }

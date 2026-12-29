@@ -6,13 +6,13 @@ import (
 	"github.com/tylland/dashland/internal/ecs"
 )
 
-type EntityCollisionEvent struct {
+type EntityInteractionEvent struct {
 	Entity1 *ecs.Entity
 	Entity2 *ecs.Entity
 }
 
-func NewEntityCollisionEvent(e1 *ecs.Entity, e2 *ecs.Entity) *EntityCollisionEvent {
-	return &EntityCollisionEvent{
+func NewEntityInteractionEvent(e1 *ecs.Entity, e2 *ecs.Entity) *EntityInteractionEvent {
+	return &EntityInteractionEvent{
 		Entity1: e1,
 		Entity2: e2,
 	}
@@ -30,31 +30,31 @@ func NewEntityEvent(actor *ecs.Entity, target *ecs.Entity) *EntityEvent {
 	}
 }
 
-type BlockEvent struct {
+type BlockObstructedEvent struct {
 	Block  *ecs.Entity
 	Entity *ecs.Entity
 }
 
-func NewBlockEvent(block *ecs.Entity, entity *ecs.Entity) *BlockEvent {
-	return &BlockEvent{
+func NewBlockObstructedEvent(block *ecs.Entity, entity *ecs.Entity) *BlockObstructedEvent {
+	return &BlockObstructedEvent{
 		Block:  block,
 		Entity: entity,
 	}
 }
 
-type BlockCollisionEvent struct {
+type BlockInteractionEvent struct {
 	Block  *ecs.Entity
 	Entity *ecs.Entity
 }
 
-func NewBlockCollisionEvent(block *ecs.Entity, entity *ecs.Entity) *BlockCollisionEvent {
-	return &BlockCollisionEvent{
+func NewBlockInteractionEvent(block *ecs.Entity, entity *ecs.Entity) *BlockInteractionEvent {
+	return &BlockInteractionEvent{
 		Block:  block,
 		Entity: entity,
 	}
 }
 
-type PlayerCollisionEvent struct {
+type PlayerInteractionEvent struct {
 	world          *ecs.World
 	Player         *ecs.Entity
 	Entity         *ecs.Entity
@@ -62,8 +62,8 @@ type PlayerCollisionEvent struct {
 	EntityFalling  bool
 }
 
-func NewPlayerCollisionEvent(world *ecs.World, player *ecs.Entity, entity *ecs.Entity, entityPosition *components.Position, entityFalling bool) *PlayerCollisionEvent {
-	return &PlayerCollisionEvent{
+func NewPlayerInteractionEvent(world *ecs.World, player *ecs.Entity, entity *ecs.Entity, entityPosition *components.Position, entityFalling bool) *PlayerInteractionEvent {
+	return &PlayerInteractionEvent{
 		world:          world,
 		Player:         player,
 		Entity:         entity,
