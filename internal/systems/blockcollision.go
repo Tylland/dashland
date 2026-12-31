@@ -98,8 +98,8 @@ func (s *BlockCollisionSystem) checkEntityCollisions(world *ecs.World, actor *ec
 				}
 
 				if actorDamage, ok := actor.Component[components.Damage](); ok {
-					if existingHealth, ok := target.Component[components.Health](); ok {
-						world.AddEvent("damage", game.NewDamageEvent(actor, target, actorDamage, existingHealth))
+					if targetHealth, ok := target.Component[components.Health](); ok {
+						world.AddEvent("damage", game.NewDamageEvent(actor, target, actorDamage, targetHealth))
 						return
 					}
 				}

@@ -49,15 +49,15 @@ func (s *GameplaySystem) Update(world *ecs.World, deltaTime float32) {
 		}
 
 		if event != nil && event.Name == "blockinteraction" {
-			s.handleBlockCollision(world, event.Data.(*game.BlockInteractionEvent))
+			s.handleBlockInteraction(world, event.Data.(*game.BlockInteractionEvent))
 		}
 
 		if event != nil && event.Name == "entityobstructed" {
-			s.handleEntityBlocks(world, event.Data.(*game.EntityEvent))
+			s.handleEntityObstruction(world, event.Data.(*game.EntityEvent))
 		}
 
 		if event != nil && event.Name == "entityinteraction" {
-			s.handleCollision(world, event.Data.(*game.EntityInteractionEvent))
+			s.handleEntityInteraction(world, event.Data.(*game.EntityInteractionEvent))
 		}
 	}
 }
@@ -66,7 +66,7 @@ func (s *GameplaySystem) RunWhenPaused() bool {
 	return true
 }
 
-func (s *GameplaySystem) handleBlockCollision(world *ecs.World, collision *game.BlockInteractionEvent) {
+func (s *GameplaySystem) handleBlockInteraction(world *ecs.World, collision *game.BlockInteractionEvent) {
 	if collision.Block.Type == types.EntitySoil && collision.Entity.Type == types.EntityPlayer {
 		if poistion, step, ok := collision.Entity.ComponentTuple[components.Position, components.BlockStep](); ok {
 			block, err := game.NewEntityAndHeader(types.EntityVoid, world, s.stage, poistion.CurrentBlockPosition.Add(step.Increment))
@@ -90,7 +90,7 @@ func (s *GameplaySystem) handleBlockCollision(world *ecs.World, collision *game.
 	}
 }
 
-func (s *GameplaySystem) handleEntityBlocks(world *ecs.World, event *game.EntityEvent) {
+func (s *GameplaySystem) handleEntityObstruction(world *ecs.World, event *game.EntityEvent) {
 	// Magic wall: falling boulder/diamond hits magic wall entity → transform and pass through
 	target := event.Target
 	actor := event.Actor
@@ -176,12 +176,12 @@ func (s *GameplaySystem) setMagicWallAnimation(world *ecs.World, animName string
 	}
 }
 
-func (s *GameplaySystem) handleCollision(world *ecs.World, collision *game.EntityInteractionEvent) {
+func (s *GameplaySystem) handleEntityInteraction(world *ecs.World, interaction *game.EntityInteractionEvent) {
 	var amoeba, enemy *ecs.Entity
-	if collision.Entity1.Type == types.EntityAmoeba {
-		amoeba, enemy = collision.Entity1, collision.Entity2
-	} else if collision.Entity2.Type == types.EntityAmoeba {
-		amoeba, enemy = collision.Entity2, collision.Entity1
+	if interaction.Entity1.Type == types.EntityAmoeba {
+		amoeba, enemy = interaction.Entity1, interaction.Entity2
+	} else if interaction.Entity2.Type == types.EntityAmoeba {
+		amoeba, enemy = interaction.Entity2, interaction.Entity1
 	}
 
 	if amoeba != nil && (enemy.Type == types.EntityFirefly || enemy.Type == types.EntityButterfly) {
@@ -199,18 +199,6 @@ func (s *GameplaySystem) handleCollision(world *ecs.World, collision *game.Entit
 		s.CreateSquare(world, explosionType, position.CurrentBlockPosition, 1, 1)
 		return
 	}
-
-	// if collision.Entity1.Type == game.EntityPlayer && collision.Entity2.Type == game.EntityEnemy {
-	// 	s.OnBoulderEnemyCollision(world, collision.Entity1, collision.Entity2)
-	// }
-
-	// if collision.Entity1.Type == game.EntityBoulder && collision.Entity2.Type == game.EntityEnemy {
-	// 	s.OnBoulderEnemyCollision(world, collision.Entity1, collision.Entity2)
-	// }
-
-	// if collision.Entity2.Type == game.EntityBoulder && collision.Entity1.Type == game.EntityEnemy {
-	// 	s.OnBoulderEnemyCollision(world, collision.Entity2, collision.Entity1)
-	// }
 }
 
 func (s *GameplaySystem) handleExitOpen(world *ecs.World) {
