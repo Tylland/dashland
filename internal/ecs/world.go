@@ -17,7 +17,7 @@ func NewWorld() *World {
 		entities:     make([]*Entity, 0),
 		entityNames:  make(map[string]*Entity),
 		removalQueue: make([]*Entity, 0),
-		events:       make([]*Event, 10),
+		events:       make([]*Event, 0),
 		singeltons:   make(map[string]Component),
 		systems:      make([]System, 0),
 	}
@@ -92,8 +92,20 @@ func (w *World) Events() []*Event {
 	return w.events
 }
 
+func (w *World) EventsOf[T any]() []*T {
+	var evts []*T
+
+	for _, e := range w.events {
+		if evt, ok := e.Data.(*T); ok {
+			evts = append(evts, evt)
+		}
+	}
+
+	return evts
+}
+
 func (w *World) ClearEvents() {
-	w.events = make([]*Event, 10)
+	w.events = make([]*Event, 0)
 }
 
 func (w *World) AddSystem(system System) {
@@ -128,7 +140,7 @@ func (w *World) Clear() {
 	w.entities = make([]*Entity, 0)
 	w.entityNames = make(map[string]*Entity)
 	w.removalQueue = make([]*Entity, 0)
-	w.events = make([]*Event, 10)
+	w.events = make([]*Event, 0)
 	w.singeltons = make(map[string]Component)
 	w.systems = make([]System, 0)
 	w.paused = false

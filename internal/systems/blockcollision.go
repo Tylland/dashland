@@ -7,7 +7,6 @@ import (
 	"github.com/tylland/dashland/internal/components"
 	"github.com/tylland/dashland/internal/ecs"
 	"github.com/tylland/dashland/internal/game"
-	"github.com/tylland/dashland/internal/game/types"
 )
 
 type BlockCollisionSystem struct {
@@ -78,39 +77,6 @@ func (s *BlockCollisionSystem) checkEntityCollisions(world *ecs.World, actor *ec
 			}
 
 			if interacts {
-				// If player collides with a door trigger -> stage change
-				if actor.Type == types.EntityPlayer && target.Type == types.EntityExitDoor {
-					if door, ok := target.Component[components.Door](); ok {
-						if door.State == components.DoorClosed {
-							door.State = components.DoorOpen
-							if sprite, ok := target.Component[components.Sprite](); ok {
-								sprite.UpdateFrame(uint(door.State))
-							}
-
-							world.AddEvent("stagechange", game.NewStageChangeEvent(door.Stage, door.Position))
-							return
-						}
-					}
-				}
-
-				if character.Has(common.Falling) {
-					fmt.Printf("%s is falling\n", actor.ID)
-				}
-
-				if actorDamage, ok := actor.Component[components.Damage](); ok {
-					if targetHealth, ok := target.Component[components.Health](); ok {
-						world.AddEvent("damage", game.NewDamageEvent(actor, target, actorDamage, targetHealth))
-						return
-					}
-				}
-
-				if character.Has(common.CanCollect) {
-					if _, ok := target.Component[components.Collectable](); ok {
-						world.AddEvent("collect", game.NewCollectEvent(actor, target))
-						return
-					}
-				}
-
 				world.AddEvent("entityinteraction", game.NewEntityInteractionEvent(actor, target))
 			}
 		}

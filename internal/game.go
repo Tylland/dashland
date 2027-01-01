@@ -70,6 +70,7 @@ func (g *DashlandGame) setupStage(stage *game.Stage) {
 		systems.NewWallWalkerBehavior(stage),
 		systems.NewPushBehavior(stage),
 		systems.NewBlockCollisionSystem(stage),
+		systems.NewInteractionSystem(),
 		systems.NewCollectorSystem(stage, &g.Sounds),
 		systems.NewGameplaySystem(stage, &g.Sounds),
 		systems.NewBlockMovement(stage),
